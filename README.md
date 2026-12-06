@@ -1,9 +1,12 @@
 # Секция · аукцион
 
-- [План разработки](docs/implementation-plan.md)
-- [Технический стек](docs/technical-stack.md)
-- [OpenAPI](docs/openapi.yaml)
-- [Локальный запуск](docs/runbooks/local.md)
-- [Правила работы с проектом](CONTRIBUTING.md)
+В локальном Foundation Next.js показывает тестовый снимок аукциона из PostgreSQL и получает обновления по SSE. [Локальный запуск](docs/runbooks/local.md)
 
-Базовый контур содержит Next.js, Fastify-сервисы «Аукционы» и «Сделки», PostgreSQL и Nginx. На главной в локальном Compose отображается тестовый снимок из PostgreSQL с обновлением через SSE.
+| Задача | Документ |
+|---|---|
+| Понять продукт, правила и критерии приёмки | [PRD и концепция](docs/auction_app_prd_v1.md) |
+| Понять сервисы, стек и принятые решения | [Архитектура](docs/architecture.md) |
+| Посмотреть путь и состояния пользователя | [UX](docs/ux-design.md) · [Прототип](docs/prototype/index.html) · [Дизайн-система](.interface-design/system.md) |
+| Найти маршруты, схемы и правила восстановления | [API-контракт](docs/api-contract.md) · [OpenAPI](docs/openapi.yaml) |
+| Понять, что делать дальше и что можно вести параллельно | [План, этапы и задачи](docs/implementation-plan.md) |
+| Подготовить изменение к приёмке | [Правила разработки и критерии готовности](CONTRIBUTING.md) |
