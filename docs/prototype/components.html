@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Секция · компоненты 0.1</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/pages.css">
+  <script src="scripts/components.js" defer></script>
+  <script src="scripts/showcase.js" defer></script>
+</head>
+<body>
+  <a class="skip button" href="#content">Перейти к содержимому</a>
+  <header class="app-bar">
+    <div class="page-width app-bar__inner">
+      <a class="brand" href="index.html">Секция</a>
+      <a class="link-control" href="index.html">Открыть прототип</a>
+    </div>
+  </header>
+  <main class="page-width screen sheet" id="content" tabindex="-1">
+    <div class="stack">
+      <h1>Компоненты 0.1</h1>
+      <p class="subtitle">Светлая витрина и тёмная поверхность активных торгов.</p>
+    </div>
+    <nav class="actions sheet-nav" aria-label="На этой странице">
+      <a class="link-control" href="#foundation">Основы</a>
+      <a class="link-control" href="#controls">Управление</a>
+      <a class="link-control" href="#auction">Аукцион</a>
+      <a class="link-control" href="#feedback">Состояния</a>
+    </nav>
+
+    <section class="sheet-section stack" id="foundation" aria-labelledby="foundation-title">
+      <h2 id="foundation-title">Основы</h2>
+      <div class="specimens">
+        <section class="panel palette-card">
+          <h3>Витрина</h3>
+          <div class="swatches">
+            <span class="swatch" style="--sample:var(--color-background-primary)">Фон</span>
+            <span class="swatch" style="--sample:var(--color-background-secondary)">Карточка</span>
+            <span class="swatch" style="--sample:var(--color-background-inset)">Вложенная поверхность</span>
+            <span class="swatch" style="--sample:var(--color-action-primary)">Действие · фокус</span>
+          </div>
+        </section>
+        <section class="panel palette-card" data-surface="live">
+          <h3>Торги</h3>
+          <div class="swatches">
+            <span class="swatch" style="--sample:var(--color-background-primary)">Фон</span>
+            <span class="swatch" style="--sample:var(--color-background-secondary)">Панель</span>
+            <span class="swatch" style="--sample:var(--color-background-inset)">Вложенная поверхность</span>
+            <span class="swatch" style="--sample:var(--color-action-primary)">Действие · фокус</span>
+          </div>
+        </section>
+        <section class="panel stack">
+          <h3>Типографика</h3>
+          <div class="stack stack-tight type-sample">
+            <p class="meta">Заголовок · 31 px</p>
+            <p style="font-size:var(--font-title);font-weight:var(--weight-strong);line-height:var(--leading-heading)">Карманная эпоха</p>
+          </div>
+          <div class="stack stack-tight type-sample"><p class="meta">Текст · 16 px</p><p>Доставка в выбранный пункт выдачи.</p></div>
+          <div class="stack stack-tight type-sample"><p class="meta">Подпись · 13 px</p><p class="meta number">Лот 01 · 19:42 мск</p></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="sheet-section stack" id="controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Управление</h2>
+      <div class="specimens">
+        <section class="panel stack">
+          <h3>Кнопки и ссылка</h3>
+          <div class="actions">
+            <button type="button" class="button" data-variant="primary" data-example-dialog>Подтвердить</button>
+            <button type="button" class="button" aria-pressed="false" id="example-save">Сохранить</button>
+            <button type="button" class="button" disabled>Обновляем…</button>
+            <a class="link-control" href="#auction">К примерам аукциона</a>
+          </div>
+          <p class="meta">Клавиша Tab показывает фокус. Enter открывает подтверждение, Escape закрывает окно.</p>
+        </section>
+        <section class="panel stack">
+          <h3>Поля</h3>
+          <div class="field"><label for="example-point">Пункт выдачи</label>
+            <select class="control" id="example-point" aria-describedby="example-point-help"><option>Москва · Лесная, 5</option><option>Казань · Баумана, 8</option></select>
+            <p class="meta" id="example-point-help">Проверьте цену и срок доставки.</p>
+          </div>
+          <div class="field"><label for="example-code">Код из письма</label>
+            <input class="control" id="example-code" value="123456" inputmode="numeric" aria-invalid="true" aria-describedby="example-error">
+            <p class="field-error" id="example-error">Код не совпал. Проверьте код или запросите новый.</p>
+          </div>
+          <div class="field"><label for="example-locked-point">Зафиксированный ПВЗ</label>
+            <select class="control" id="example-locked-point" disabled><option>Москва · Лесная, 5</option></select>
+          </div>
+        </section>
+        <section class="panel stack" data-surface="live">
+          <h3>Действие на торгах</h3>
+          <button type="button" class="button" data-variant="primary" data-example-dialog>Поставить 4 400 ₽</button>
+          <button type="button" class="button" disabled>Ставка отправлена</button>
+          <p class="meta">Пока ожидаем результат одной ставки, новая ставка недоступна.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="sheet-section stack" id="auction" aria-labelledby="auction-title">
+      <h2 id="auction-title">Аукцион</h2>
+      <div class="specimens" id="auction-examples"></div>
+      <div class="specimens" id="results-examples"></div>
+    </section>
+
+    <section class="sheet-section stack" id="feedback" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Состояния</h2>
+      <div class="specimens" id="feedback-examples">
+        <section class="panel stack">
+          <h3>Загрузка</h3>
+          <div class="loading-preview" aria-hidden="true"></div>
+          <div class="loading-preview" aria-hidden="true"></div>
+          <p role="status">Обновляем данные торгов…</p>
+        </section>
+        <section class="panel stack">
+          <h3>Пустое состояние</h3>
+          <div class="state-block stack stack-tight"><p><strong>Пока ничего не сохранено</strong></p><p>Из лота можно вернуться в подборку и сохранить вещь.</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog class="dialog" id="example-dialog" aria-labelledby="example-dialog-title" aria-describedby="example-dialog-description">
+    <form method="dialog" class="stack">
+      <h2 id="example-dialog-title">Подтвердите действие</h2>
+      <p id="example-dialog-description">Пример диалога. Состояние торгов при этом не меняется.</p>
+      <div class="actions"><button class="button" data-variant="primary">Закрыть пример</button><button class="button">Отмена</button></div>
+    </form>
+  </dialog>
+  <noscript><p class="page-width">Для примеров компонентов аукциона включите JavaScript.</p></noscript>
+</body>
+</html>

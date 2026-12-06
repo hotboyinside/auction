@@ -1,0 +1,4 @@
+**/dist
+**/.next
+**/next-env.d.ts
+packages/api-client/src/generated.ts

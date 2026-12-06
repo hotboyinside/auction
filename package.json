@@ -1,0 +1,33 @@
+{
+  "name": "auction",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --filter './packages/*' build && pnpm -r --parallel --filter './apps/*' --filter './services/*' dev",
+    "lint": "eslint apps services packages tests --max-warnings=0",
+    "format:check": "prettier --check apps services packages tests package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.mjs redocly.yaml compose.yaml .github/workflows",
+    "typecheck": "pnpm -r typecheck",
+    "test:unit": "pnpm -r --filter './packages/*' build && node --import tsx --test 'tests/unit/*.test.ts'",
+    "check:contract": "redocly lint docs/openapi.yaml && pnpm --filter @auction/api-client check:generated",
+    "db:migrate": "docker compose run --rm migrate",
+    "test:integration": "node --import tsx --test 'tests/integration/*.test.ts'",
+    "test:e2e": "node --import tsx --test 'tests/e2e/*.test.ts'",
+    "format": "prettier --write apps services packages tests package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.mjs redocly.yaml compose.yaml .github/workflows"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.87.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.0",
+    "eslint-config-prettier": "^10.1.9",
+    "playwright": "1.65.2",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0"
+  }
+}

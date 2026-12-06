@@ -1,0 +1,51 @@
+:root {
+  --palette-paper-25: #fffdf6;
+  --palette-paper-50: #fffcf6;
+  --palette-paper-100: #fffaf3;
+  --palette-paper-150: #f5f4ed;
+  --palette-paper-200: #f5f2ea;
+
+  --palette-sage-50: #f5f7ea;
+  --palette-sage-100: #eaece2;
+  --palette-sage-150: #d9e3d6;
+  --palette-sage-200: #d3dbcf;
+  --palette-sage-250: #c3d1c5;
+  --palette-sage-300: #adbcaf;
+  --palette-sage-450: #829b88;
+  --palette-sage-500: #788478;
+  --palette-sage-600: #626c63;
+  --palette-sage-650: #54645a;
+  --palette-sage-700: #46564d;
+  --palette-sage-850: #253831;
+
+  --palette-green-50: #e3efe2;
+  --palette-green-500: #426351;
+  --palette-green-550: #38644f;
+  --palette-green-650: #2a613e;
+  --palette-green-700: #2b503e;
+  --palette-green-750: #334d36;
+  --palette-green-775: #2c493a;
+  --palette-green-800: #2b4436;
+  --palette-green-850: #22382d;
+  --palette-green-900: #1b3025;
+  --palette-green-950: #182820;
+  --palette-green-975-alpha-58: rgb(20 30 23 / 58%);
+
+  --palette-lime-50: #e3f7a3;
+  --palette-lime-100: #dbf4a8;
+  --palette-lime-200: #d4ef91;
+  --palette-lime-900: #253620;
+
+  --palette-amber-100: #f8e6d9;
+  --palette-amber-300: #f6d678;
+  --palette-amber-700: #794429;
+  --palette-amber-850: #554824;
+
+  --palette-clay-100: #fae7e1;
+  --palette-clay-200: #ffc9b8;
+  --palette-clay-700: #8b352b;
+  --palette-clay-850: #5b332c;
+
+  --palette-stone-400: #beb0a1;
+  --palette-stone-900: #272a23;
+}

@@ -1,0 +1,2 @@
+CREATE SCHEMA deals AUTHORIZATION deals_owner;
+GRANT USAGE ON SCHEMA deals TO deals_app;

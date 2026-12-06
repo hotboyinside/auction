@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Секция · аукцион</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/pages.css">
+  <script src="scripts/components.js" defer></script>
+  <script src="scripts/auction.js" defer></script>
+</head>
+<body>
+  <a class="skip button" href="#content">Перейти к содержимому</a>
+  <header class="app-bar">
+    <div class="page-width app-bar__inner">
+      <a class="brand" href="#" aria-label="Секция — главная">Секция</a>
+      <nav class="app-nav" aria-label="Разделы">
+        <a href="#event" data-section="event">Аукцион</a>
+        <a href="#saved" data-section="saved">Избранное</a>
+        <a href="#order" data-section="order">Мой заказ</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page-width screen" id="content" tabindex="-1"></main>
+  <div id="announcement" class="sr-only" role="status" aria-atomic="true"></div>
+  <footer class="page-width app-footer">
+    <p class="meta">Демонстрационные лоты, цены и сроки</p>
+    <a class="meta" href="components.html">Компоненты интерфейса</a>
+  </footer>
+  <details class="page-width demo-tools" id="demo-controls">
+    <summary>Управление демонстрацией</summary>
+    <div class="stack" id="demo-actions"></div>
+  </details>
+  <dialog id="dialog" class="dialog" aria-labelledby="dialog-title">
+    <div class="stack" id="dialog-content"></div>
+  </dialog>
+  <noscript><p class="page-width">Для интерактивного прототипа включите JavaScript.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "@auction/auctions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "pg": "^8.16.3",
+    "@auction/env": "workspace:*",
+    "@auction/api-client": "workspace:*",
+    "@auction/http": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
+  }
+}

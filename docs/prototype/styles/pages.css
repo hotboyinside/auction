@@ -1,0 +1,53 @@
+.app-bar { background: var(--color-background-primary); border-block-end: 1px solid var(--color-border-default); }
+.app-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); min-height: 4rem; padding-block: var(--space-2); }
+.brand { color: var(--color-text-primary); font-size: var(--font-heading); font-weight: var(--weight-strong); letter-spacing: -.05em; text-decoration: none; }
+.app-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+.app-nav a { display: inline-flex; align-items: center; color: var(--color-text-secondary); min-height: var(--control-min); font-size: var(--font-caption); font-weight: var(--weight-strong); text-decoration: none; }
+.app-nav a:hover, .app-nav [aria-current="page"] { color: var(--color-text-primary); text-decoration: underline; }
+.screen { padding-block: var(--space-4) var(--space-8); }
+.screen > * + * { margin-block-start: var(--space-6); }
+.hero { display: grid; align-items: stretch; background: var(--color-background-inset); border: 1px solid var(--color-border-default); border-radius: var(--radius-panel); }
+.hero__copy { display: grid; align-content: center; gap: var(--space-3); padding: var(--space-5); }
+.hero h1 { font-size: var(--font-display); letter-spacing: -.06em; max-width: 11ch; }
+.hero__art { margin: 0 var(--space-2) var(--space-2); position: relative; }
+.hero__art figcaption {
+  position: absolute; inset: auto var(--space-3) var(--space-3) auto; background: var(--color-photo-label-background);
+  color: var(--color-photo-label-text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--font-caption);
+}
+.section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.content-columns { display: grid; gap: var(--space-4); align-items: start; }
+.content-columns > * { min-width: 0; }
+.detail-figure { display: grid; gap: var(--space-2); }
+.detail-figure .photo { aspect-ratio: 1.14; }
+.trade > .panel { padding: var(--space-4); }
+.live-art .photo { aspect-ratio: 1.65; }
+.trade .panel-actions > .button { width: 100%; }
+.screen [tabindex="-1"]:focus-visible { outline-offset: var(--focus-gap); }
+.app-footer { display: flex; gap: var(--space-2) var(--space-4); flex-wrap: wrap; padding-block: var(--space-4); border-block-start: 1px solid var(--color-border-default); }
+.demo-tools { padding-block: var(--space-4) var(--space-8); }
+.demo-tools summary { width: fit-content; min-height: var(--control-min); cursor: pointer; font-weight: var(--weight-strong); }
+.demo-tools > div { margin-block-start: var(--space-2); }
+.sheet h1 { font-size: var(--font-display); }
+.sheet .section-heading > p { max-width: 44ch; }
+.sheet-nav { padding-block: var(--space-1); border-block: 1px solid var(--color-border-default); }
+.sheet-section { scroll-margin-block: var(--space-4); }
+.specimens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3); }
+.specimens > * { min-width: 0; height: 100%; }
+.palette-card { display: grid; gap: var(--space-2); }
+.swatches { display: grid; gap: var(--space-2); }
+.swatch { display: flex; gap: var(--space-2); align-items: center; }
+.swatch::before { content: ""; width: var(--space-6); height: var(--space-6); display: inline-block; flex: none; border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--sample); }
+.type-sample + .type-sample { border-block-start: 1px solid var(--color-border-default); padding-block-start: var(--space-2); }
+.loading-preview { height: var(--space-4); width: 72%; border-radius: var(--radius-sm); background: var(--color-border-default); }
+@media (min-width: 45rem) {
+  .screen { padding-block: var(--space-8) var(--space-12); }
+  .screen > * + * { margin-block-start: var(--space-8); }
+  .hero { grid-template-columns: 1.14fr .86fr; }
+  .hero__copy { padding: clamp(var(--space-6), 4.5vw, var(--space-16)); }
+  .hero__art { margin: var(--space-3); }
+  .hero__art .photo { min-height: 18rem; height: 100%; --photo-min: 23rem; }
+  .content-columns { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: var(--space-6); }
+  .content-columns--single { grid-template-columns: minmax(0, 44rem); }
+  .trade > .panel { padding: var(--space-6); }
+  .live-art .photo { aspect-ratio: 1.17; }
+}

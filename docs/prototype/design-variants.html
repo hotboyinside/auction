@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение дизайна аукциона · Секция</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      --lab-bg: #f7f7f4;
+      --lab-ink: #1d2421;
+      --lab-muted: #52605a;
+      --lab-line: #dfe3dd;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    }
+    body { margin: 0; background: var(--lab-bg); color: var(--lab-ink); }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--focus, #147450); outline-offset: 3px;
+    }
+    h1, h2, h3, p, figure, dl, dd { margin: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+    .lab { width: min(100% - 48px, 1360px); margin: 0 auto; padding: 22px 0 18px; }
+    .lab-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .lab-heading strong { font-size: 15px; letter-spacing: -.025em; }
+    .lab-heading small { color: var(--lab-muted); font-size: 12px; }
+    .lab-controls { display: flex; align-items: stretch; justify-content: space-between; gap: 16px; }
+    .lab-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .lab button {
+      display: inline-flex; gap: 8px; align-items: center; justify-content: center;
+      min-height: 40px; border: 1px solid transparent; background: transparent;
+      color: var(--lab-muted); border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 650;
+    }
+    .lab button[aria-pressed="true"] { border-color: var(--lab-line); background: white; color: var(--lab-ink); box-shadow: 0 2px 6px #2030290d; }
+    .lab button:hover { color: var(--lab-ink); background: #e9eee8; }
+    .swatch { width: 15px; height: 15px; border-radius: 50%; border: 1px solid #2224; }
+    .swatch.dark { background: linear-gradient(135deg,#102439 50%,#77f1c8 50%); }
+    .swatch.minimal { background: linear-gradient(135deg,#f8f6ff 50%,#6746ec 50%); }
+    .swatch.premium { background: linear-gradient(135deg,#d9c7a6 50%,#45251b 50%); }
+    .swatch.hybrid { background: linear-gradient(135deg,#f3e3d4 50%,#435b53 50%); }
+
+    .app {
+      --canvas: #f6f7fa; --surface: #fff; --subtle: #f0edf8; --ink: #1c1b24;
+      --muted: #585568; --line: #dedce7; --accent: #5131d0; --action: #5836dc;
+      --on-action: #fff; --focus: #5836dc; --live: #581ec5; --live-bg: #efe7fc;
+      --head: "Inter", "Segoe UI", Arial, sans-serif; --body: var(--head);
+      --card-radius: 18px; --button-radius: 10px; --space: 24px;
+      color: var(--ink); background: var(--canvas); font-family: var(--body); min-height: calc(100svh - 110px);
+    }
+    .app[data-theme="dark"] {
+      color-scheme: dark; --canvas: #101923; --surface: #182635; --subtle: #22364b;
+      --ink: #f1f8fb; --muted: #b1c2d2; --line: #344a5f; --accent: #88f1d0;
+      --action: #8af0ce; --on-action: #0c2622; --focus: #88f1d0; --live: #a4f5dc; --live-bg: #194538;
+      --head: "Avenir Next", "Segoe UI", Arial, sans-serif; --card-radius: 12px; --button-radius: 7px;
+    }
+    .app[data-theme="premium"] {
+      --canvas: #f6f1e7; --surface: #fcf8f0; --subtle: #eee5d4; --ink: #2b211b;
+      --muted: #665348; --line: #cabbac; --accent: #843e2e; --action: #6f2f25;
+      --on-action: #fff7ec; --focus: #8d4636; --live: #743226; --live-bg: #f0ded0;
+      --head: Georgia, "Times New Roman", serif; --body: "Segoe UI", Arial, sans-serif;
+      --card-radius: 2px; --button-radius: 3px; --space: 28px;
+    }
+    .app[data-theme="hybrid"] {
+      --canvas: #f5f2ea; --surface: #fffaf3; --subtle: #eaece2; --ink: #253831;
+      --muted: #54645a; --line: #d3dbcf; --accent: #355d4d; --action: #38644f;
+      --on-action: #fffdf6; --focus: #38644f; --live: #834327; --live-bg: #f8e6d9;
+      --head: "Avenir Next", "Segoe UI", Arial, sans-serif; --card-radius: 24px; --button-radius: 20px;
+    }
+    .app[data-theme="hybrid"][data-view="live"] {
+      color-scheme: dark; --canvas: #182820; --surface: #22382d; --subtle: #2c493a;
+      --ink: #f5f7ea; --muted: #c3d1c5; --line: #426351; --accent: #d0f18a;
+      --action: #d4ef91; --on-action: #253620; --focus: #dbf4a8; --live: #f6d678; --live-bg: #554824;
+    }
+
+    .container { width: min(100% - 64px, 1280px); margin: 0 auto; }
+    .appbar { border-block: 1px solid var(--line); }
+    .appbar-inner { height: 67px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .wordmark { text-decoration: none; font-family: var(--head); font-weight: 800; font-size: 25px; letter-spacing: -.05em; }
+    [data-theme="dark"] .wordmark, [data-theme="minimal"] .wordmark { text-transform: uppercase; }
+    [data-theme="premium"] .wordmark { font-weight: 500; font-size: 32px; }
+    .appnav { display: flex; align-items: center; gap: 20px; }
+    .appnav a { font-size: 13px; font-weight: 650; color: var(--muted); text-decoration: none; padding: 10px 0; }
+    .appnav a[aria-current="page"] { color: var(--ink); }
+    .appnav a:hover { color: var(--accent); }
+    .content { padding: 32px 0 64px; }
+    .hero, .panel, .lot-card, .hero-art { border-radius: var(--card-radius); }
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+      overflow: hidden; border: 1px solid var(--line); background: var(--subtle);
+    }
+    .hero-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 14px; padding: clamp(24px, 4.5vw, 64px); }
+    .hero h1, .detail h1, .live-screen h1, .saved h1 { font-family: var(--head); font-weight: 650; letter-spacing: -.055em; line-height: 1.02; }
+    .hero h1 { font-size: clamp(46px, 6vw, 92px); max-width: 10ch; }
+    .hero-copy p { color: var(--muted); font-size: 15px; line-height: 1.45; }
+    .hero-art { margin: 16px; position: relative; overflow: hidden; }
+    .photo { overflow: hidden; position: relative; background: #c1b3a5; min-width: 0; }
+    .photo::before {
+      content: ""; position: absolute; inset: auto; top: 50%; left: 50%; width: 100%; aspect-ratio: 1;
+      transform: translate(-50%, -50%); background: url("assets/design-variants-products.png") var(--crop, left top) / 200% 200% no-repeat;
+    }
+    .photo-2 { --crop: right top; background-color: #a69ba0; }
+    .photo-3 { --crop: left bottom; background-color: #d8c0b3; }
+    .photo-4 { --crop: right bottom; background-color: #9da798; }
+    .hero-art .photo { height: 100%; min-height: 275px; }
+    .hero-art .photo::before { width: max(100%, 400px); }
+    .hero-art figcaption { position: absolute; inset: auto 12px 12px auto; padding: 6px 11px; background: #26241fdb; color: #fff; border-radius: 5px; font-size: 11px; }
+    .event-meta { color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .035em; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; color: var(--live); background: var(--live-bg); font-size: 12px; font-weight: 700; border-radius: 999px; padding: 5px 9px; white-space: nowrap; }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 17px; border: 1px solid var(--line); border-radius: var(--button-radius); color: var(--ink); background: var(--surface); text-decoration: none; font-size: 14px; font-weight: 700; text-align: center; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { color: var(--on-action); background: var(--action); border-color: var(--action); }
+    .btn.primary:hover { filter: brightness(.92); }
+    .section-head { margin: 34px 0 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+    .section-head h2, .info h2 { font-family: var(--head); font-size: clamp(26px, 3vw, 40px); letter-spacing: -.04em; font-weight: 650; }
+    .lot-count, .quiet { color: var(--muted); font-size: 13px; }
+    .lots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .lot-card { min-width: 0; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+    .lot-card a { display: block; height: 100%; text-decoration: none; }
+    .lot-card a:hover h3 { color: var(--accent); }
+    .lot-card .photo { display: block; aspect-ratio: 1.32; border-bottom: 1px solid var(--line); }
+    .lot-copy { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 16px; }
+    .lot-status { min-height: 24px; display: flex; align-items: center; }
+    .lot-status small { font-size: 11px; color: var(--muted); font-weight: 650; }
+    .lot-copy h3 { font-family: var(--head); font-size: 17px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+    .lot-price { display: flex; justify-content: space-between; align-items: baseline; gap: 7px; }
+    .lot-price span { color: var(--muted); font-size: 11px; }
+    .price, .clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    [data-theme="dark"] .hero { border-color: #3a566a; background: linear-gradient(115deg,#182a3c,#243e54 60%,#152536); }
+    [data-theme="dark"] .hero h1 { font-weight: 800; letter-spacing: -.07em; }
+    [data-theme="dark"] .hero-art { margin: 0; border-radius: 0; -webkit-mask-image: linear-gradient(to right,#0007 0%,black 13%); mask-image: linear-gradient(to right,#0007 0%,black 13%); }
+    [data-theme="dark"] .price, [data-theme="dark"] .clock { font-family: Menlo, Consolas, monospace; }
+    [data-theme="minimal"] .hero { grid-template-columns: 1.25fr .75fr; border: 0; background: #ebe6fb; border-radius: 25px; }
+    [data-theme="minimal"] .hero h1 { font-weight: 750; color: #251752; }
+    [data-theme="minimal"] .hero-art { margin: 0; border-radius: 0; }
+    [data-theme="minimal"] .lot-card { border: 0; box-shadow: 0 0 0 1px var(--line); }
+    [data-theme="minimal"] .lot-copy { padding: 16px 14px; }
+    [data-theme="premium"] .content { padding-top: 40px; }
+    [data-theme="premium"] .hero { grid-template-columns: 1.08fr .92fr; border-inline: 0; background: transparent; }
+    [data-theme="premium"] .hero-copy { padding: 38px 48px 38px 0; }
+    [data-theme="premium"] .hero h1 { font-weight: 400; letter-spacing: -.065em; }
+    [data-theme="premium"] .hero-art { margin: 10px 0; }
+    [data-theme="premium"] .lots { gap: 0 24px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    [data-theme="premium"] .lot-card { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+    [data-theme="premium"] .lot-card a { display: grid; grid-template-columns: 114px minmax(0,1fr); align-items: center; column-gap: 18px; padding-block: 12px; }
+    [data-theme="premium"] .lot-copy { padding: 0; gap: 6px; }
+    [data-theme="premium"] .lot-copy h3 { font-size: 22px; font-weight: 500; }
+    [data-theme="premium"] .lot-card .photo { aspect-ratio: 1; border: 0; }
+    [data-theme="premium"] .btn.primary { margin-top: 3px; }
+    [data-theme="hybrid"] .hero { grid-template-columns: 1.14fr .86fr; background: var(--subtle); }
+    [data-theme="hybrid"] .hero-art { margin: 12px; border-radius: 16px; }
+    [data-theme="hybrid"] .hero h1 { font-weight: 650; }
+    [data-theme="hybrid"] .lot-card .photo { aspect-ratio: 1.28; border-radius: 15px; margin: 7px; border: 0; }
+    [data-theme="hybrid"] .lot-copy { padding-top: 4px; }
+
+    .back { display: inline-block; margin-bottom: 20px; color: var(--muted); font-size: 13px; font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    .detail { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--space); align-items: start; }
+    .detail-art { border-radius: var(--card-radius); overflow: hidden; border: 1px solid var(--line); }
+    .detail-art .photo { aspect-ratio: 1.13; }
+    .detail-art figcaption { border-top: 1px solid var(--line); padding: 12px 16px; color: var(--muted); background: var(--surface); font-size: 12px; }
+    .detail-copy { display: grid; gap: 14px; }
+    .detail h1, .live-screen h1, .saved h1 { font-size: clamp(33px, 4vw, 58px); }
+    .detail-subtitle, .info p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .panel { padding: var(--space); border: 1px solid var(--line); background: var(--surface); }
+    .price-panel { display: grid; gap: 14px; }
+    .price-panel .price { display: block; font-size: 36px; font-weight: 750; letter-spacing: -.05em; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 9px; }
+    .action-row .primary { flex: 1 1 185px; }
+    .detail-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+    .detail-facts dt { color: var(--muted); }
+    .detail-facts dd { text-align: right; font-weight: 650; }
+    .delivery { display: grid; gap: 8px; align-items: start; }
+    .delivery label { font-size: 13px; font-weight: 700; }
+    select, input { width: 100%; min-height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--button-radius); padding: 8px 11px; }
+    .info { margin-top: 18px; display: grid; gap: 10px; }
+    .info h2 { font-size: 23px; }
+    [data-theme="premium"] .detail-copy { gap: 18px; }
+    [data-theme="premium"] .detail h1 { font-weight: 400; font-size: clamp(42px, 4.9vw, 76px); }
+    [data-theme="premium"] .price-panel { border-inline: 0; background: transparent; padding-inline: 0; }
+    [data-theme="premium"] .price-panel .price { font-family: var(--head); font-weight: 400; font-size: 47px; }
+    [data-theme="minimal"] .price-panel { background: #f0ebfe; border-color: #ddd4fa; }
+    [data-theme="hybrid"] .price-panel { background: #eaece2; }
+    [data-theme="dark"] .detail-copy .price-panel { background: var(--subtle); }
+
+    .live-screen { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); align-items: stretch; border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
+    .live-screen .photo { min-height: 390px; }
+    .trade-panel { min-width: 0; background: var(--surface); padding: var(--space); display: grid; align-content: center; gap: 16px; }
+    .trade-panel h1 { font-size: clamp(31px, 4vw, 56px); }
+    .trade-panel .pill { justify-self: start; }
+    .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; padding-block: 14px; border-block: 1px solid var(--line); }
+    .trade-grid .price, .trade-grid .clock { display: block; font-size: clamp(29px, 4.1vw, 55px); font-weight: 750; letter-spacing: -.07em; line-height: 1.18; }
+    .trade-grid .clock { color: var(--accent); }
+    .trade-grid small { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .trade-status { color: var(--ink); background: var(--subtle); padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    [data-theme="hybrid"] .trade-grid .clock { color: #e3f7a3; }
+    [data-theme="dark"] .trade-panel { background: linear-gradient(145deg,#1d3448,var(--surface)); }
+    .saved .lots { margin-top: 18px; }
+    .saved p { margin-top: 12px; color: var(--muted); }
+
+    dialog { width: min(430px, calc(100% - 24px)); border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--surface); color: var(--ink); padding: var(--space); }
+    dialog::backdrop { background: #111a24a6; }
+    .dialog-body { display: grid; gap: 13px; }
+    .dialog-body h2 { font: 650 25px/1.1 var(--head); letter-spacing: -.035em; }
+    .dialog-body p { color: var(--muted); font-size: 14px; }
+    .dialog-body label { display: grid; gap: 5px; font-size: 13px; }
+    .dialog-body .error { color: var(--accent); font-weight: 700; }
+    .footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 900px) {
+      .lab-controls { flex-direction: column; gap: 6px; }
+      .container { width: min(100% - 40px, 1280px); }
+      .lots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-copy { padding: 28px; }
+    }
+    @media (max-width: 640px) {
+      .container, .lab { width: calc(100% - 28px); }
+      .lab { padding: 12px 0 10px; }
+      .lab-heading { gap: 6px; margin-bottom: 6px; }
+      .lab-heading small { font-size: 11px; }
+      .lab button { min-height: 44px; padding-inline: 8px; }
+      .lab-controls { gap: 4px; }
+      .appbar-inner { height: 54px; }
+      .appnav { gap: 16px; }
+      .wordmark { font-size: 21px; }
+      .content { padding: 18px 0 30px; }
+      .hero, [data-theme="minimal"] .hero, [data-theme="premium"] .hero, [data-theme="hybrid"] .hero, .detail, .live-screen { grid-template-columns: minmax(0,1fr); }
+      .hero-copy, [data-theme="premium"] .hero-copy { padding: 22px 18px; gap: 10px; }
+      .hero h1 { font-size: clamp(42px, 12vw, 60px); max-width: 11ch; }
+      .hero-copy p { font-size: 13px; }
+      .hero-art .photo { min-height: 208px; aspect-ratio: 1.6; }
+      .hero-art .photo::before { width: 100%; }
+      .hero-art { margin: 8px; }
+      [data-theme="dark"] .hero-art { -webkit-mask-image: none; mask-image: none; }
+      [data-theme="premium"] .content { padding-top: 18px; }
+      [data-theme="premium"] .hero-art { margin: 0 0 8px; }
+      [data-theme="hybrid"] .hero-art { margin: 8px; }
+      .section-head { margin-top: 24px; }
+      .lots { gap: 10px; }
+      .lot-copy, [data-theme="minimal"] .lot-copy { padding: 9px 10px 11px; }
+      .lot-copy h3 { font-size: 15px; }
+      .lot-price { flex-wrap: wrap; gap: 2px 6px; }
+      .lot-price .price { font-size: 14px; }
+      [data-theme="premium"] .lots { grid-template-columns: minmax(0,1fr); }
+      [data-theme="premium"] .lot-card a { grid-template-columns: 90px minmax(0,1fr); }
+      .detail { gap: 18px; }
+      .detail-copy { gap: 10px; }
+      .panel { padding: 16px; }
+      .detail-art .photo { aspect-ratio: 1.14; }
+      .live-screen .photo { min-height: initial; aspect-ratio: 1.62; }
+      .trade-panel { padding: 18px; }
+      .trade-grid { gap: 6px; }
+      .trade-grid .price, .trade-grid .clock { font-size: clamp(30px, 9.4vw, 44px); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .lab button, .btn, .lot-copy h3 { transition: color .14s, background-color .14s, border-color .14s; }
+    }
+  </style>
+</head>
+<body>
+  <header class="lab" aria-label="Сравнение вариантов">
+    <div class="lab-heading"><strong>Направления дизайна</strong><small>Демо · одни и те же лоты</small></div>
+    <div class="lab-controls">
+      <div class="lab-group" role="group" aria-label="Характер дизайна">
+        <button type="button" data-theme-button="dark"><span class="swatch dark" aria-hidden="true"></span>Тёмный игровой</button>
+        <button type="button" data-theme-button="minimal"><span class="swatch minimal" aria-hidden="true"></span>Минимализм</button>
+        <button type="button" data-theme-button="premium"><span class="swatch premium" aria-hidden="true"></span>Премиальный</button>
+        <button type="button" data-theme-button="hybrid"><span class="swatch hybrid" aria-hidden="true"></span>Гибридный</button>
+      </div>
+      <div class="lab-group" role="group" aria-label="Экран для сравнения">
+        <button type="button" data-view-button="list">Список</button>
+        <button type="button" data-view-button="lot">Карточка</button>
+        <button type="button" data-view-button="live">Торги</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app" id="app">
+    <header class="appbar">
+      <div class="container appbar-inner">
+        <a class="wordmark" id="home-link" href="#hybrid/list" aria-label="Секция — к аукциону">Секция</a>
+        <nav class="appnav" aria-label="Разделы аукциона">
+          <a id="auction-link" href="#hybrid/list">Аукцион</a>
+          <a id="saved-link" href="#hybrid/saved">Избранное</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container content" id="content"></main>
+    <div class="sr-only" aria-live="polite" id="announcement"></div>
+    <dialog id="action-dialog" aria-labelledby="dialog-title">
+      <div id="dialog-content" class="dialog-body"></div>
+    </dialog>
+  </div>
+
+  <script>
+    "use strict";
+
+    const lots = [
+      { id: 1, title: "Консоль «Пиксель 92»", seller: "Антон К.", condition: "Хорошее", start: 3000, step: 200, alt: "Полупрозрачная карманная консоль и картридж", package: "Консоль и картридж", description: "Дымчатый корпус, рабочий экран и кнопки. На стекле и нижнем крае заметны следы использования." },
+      { id: 2, title: "Картридж «Орбита»", seller: "Мария С.", condition: "Хорошее", start: 1600, step: 100, alt: "Игровой картридж в коробке с геометрическим рисунком", package: "Картридж и коробка", description: "Картридж в оригинальной коробке. На углах коробки есть потёртости." },
+      { id: 3, title: "Геймпад «Ультрафиолет»", seller: "Никита Р.", condition: "Хорошее", start: 2700, step: 200, alt: "Полупрозрачный фиолетовый проводной геймпад", package: "Геймпад с кабелем", description: "Полупрозрачный фиолетовый корпус. Кабель целый, на стиках заметны следы использования." },
+      { id: 4, title: "CD-плеер «Спектр»", seller: "Лена В.", condition: "Удовлетворительное", start: 3200, step: 200, alt: "Серебристый портативный CD-плеер", package: "Плеер без наушников", description: "Серебристая крышка с потёртостями и царапинами. Диск читается, крышка закрывается." }
+    ];
+    const pickupPoints = [
+      { id: "moscow", label: "Москва · ПВЗ на Лесной, 5", price: 350 },
+      { id: "kazan", label: "Казань · ПВЗ на Баумана, 8", price: 490 }
+    ];
+    const themes = ["dark", "minimal", "premium", "hybrid"];
+    const views = ["list", "lot", "live", "saved"];
+    const money = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
+    const demoCode = "482915";
+    const content = document.querySelector("#content");
+    const app = document.querySelector("#app");
+    const dialog = document.querySelector("#action-dialog");
+    const dialogContent = document.querySelector("#dialog-content");
+    const announcement = document.querySelector("#announcement");
+    const saved = new Set();
+    const pickupByLot = new Map();
+    let route = { theme: "hybrid", view: "list", lotId: 1 };
+    let activePrice = 4200;
+    let bidStatus = "";
+    let deliveryLocked = false;
+    let demoSignedIn = false;
+    let returnFocus = null;
+
+    function parseRoute() {
+      const [theme, view, rawId] = location.hash.slice(1).split("/");
+      const lotId = Number(rawId);
+      return {
+        theme: themes.includes(theme) ? theme : "hybrid",
+        view: views.includes(view) ? view : "list",
+        lotId: lots.some(lot => lot.id === lotId) ? lotId : 1
+      };
+    }
+
+    function urlFor(view, id = route.lotId) {
+      return "#" + route.theme + "/" + view + (view === "lot" ? "/" + id : "");
+    }
+
+    const asMoney = value => money.format(value);
+    const photo = lot => '<div class="photo photo-' + lot.id + '" role="img" aria-label="' + lot.alt + '"></div>';
+    const link = (label, view, primary = false, id = route.lotId) => '<a class="btn' + (primary ? " primary" : "") + '" href="' + urlFor(view, id) + '">' + label + "</a>";
+    const livePill = () => '<span class="pill">Торги идут</span>';
+
+    function lotCard(lot) {
+      const isLive = lot.id === 1;
+      return '<article class="lot-card"><a href="' + urlFor("lot", lot.id) + '">' +
+        photo(lot) + '<div class="lot-copy"><div class="lot-status">' +
+        (isLive ? livePill() : '<small>Лот 0' + lot.id + ' · в очереди</small>') +
+        '</div><h3>' + lot.title + '</h3><div class="lot-price"><span>' + (isLive ? "Текущая ставка" : "Стартовая цена") +
+        '</span><strong class="price">' + asMoney(isLive ? activePrice : lot.start) + "</strong></div></div></a></article>";
+    }
+
+    function catalog() {
+      return '<section class="hero" aria-labelledby="event-title"><div class="hero-copy">' +
+        '<span class="event-meta">Аукцион · 18 декабря, 19:00 мск</span>' +
+        '<h1 id="event-title" tabindex="-1">Карманная эпоха</h1>' +
+        '<p>Ретроигры и техника из частных коллекций</p>' + link("Смотреть торги", "live", true) +
+        '</div><figure class="hero-art">' + photo(lots[0]) + '<figcaption>Лот 01 · Пиксель 92</figcaption></figure></section>' +
+        '<section aria-labelledby="lots-heading"><div class="section-head"><h2 id="lots-heading">Лоты аукциона</h2><span class="lot-count">4 лота</span></div>' +
+        '<div class="lots">' + lots.map(lotCard).join("") + "</div></section>";
+    }
+
+    function deliveryField(lot) {
+      const selection = pickupByLot.get(lot.id);
+      const point = pickupPoints.find(item => item.id === selection);
+      return '<div class="delivery"><label for="pickup">Пункт выдачи</label>' +
+        '<select id="pickup" data-pickup-for="' + lot.id + '"' + (lot.id === 1 && deliveryLocked ? " disabled" : "") + '>' +
+        '<option value="">Выбрать ПВЗ</option>' +
+        pickupPoints.map(item => '<option value="' + item.id + '"' + (item.id === selection ? " selected" : "") + ">" + item.label + "</option>").join("") +
+        '</select><p class="quiet">' + (point ? "Доставка: " + asMoney(point.price) + (lot.id === 1 && deliveryLocked ? " · цена зафиксирована" : "") : "Стоимость появится после выбора ПВЗ") +
+        "</p></div>";
+    }
+
+    function detail(lot) {
+      const isLive = lot.id === 1;
+      return '<a class="back" href="' + urlFor("list") + '">← Все лоты</a>' +
+        '<div class="detail"><figure class="detail-art">' + photo(lot) +
+        '<figcaption>Лот 0' + lot.id + ' · ' + lot.condition + ' состояние</figcaption></figure>' +
+        '<section class="detail-copy"><div class="event-meta">Карманная эпоха · Лот 0' + lot.id + '</div>' +
+        '<h1 tabindex="-1">' + lot.title + '</h1><p class="detail-subtitle">Продавец ' + lot.seller + '</p>' +
+        '<div class="panel price-panel"><div><p class="quiet">' + (isLive ? "Текущая ставка" : "Стартовая цена") + '</p><strong class="price">' +
+        asMoney(isLive ? activePrice : lot.start) + '</strong></div>' +
+        '<dl class="detail-facts"><div><dt>Шаг ставки</dt><dd>' + asMoney(lot.step) + '</dd></div>' +
+        '<div><dt>Статус лота</dt><dd>' + (isLive ? livePill() : "Откроется после предыдущего лота") + '</dd></div></dl>' +
+        deliveryField(lot) + '<div class="action-row">' + link(isLive ? "Перейти к ставкам" : "Смотреть текущие торги", "live", true) +
+        '<button type="button" class="btn" data-save="' + lot.id + '" aria-pressed="' + saved.has(lot.id) + '">' + (saved.has(lot.id) ? "В избранном" : "Сохранить") +
+        '</button></div></div></section></div><section class="panel info"><h2>Состояние и комплект</h2><p>' + lot.description +
+        '</p><dl class="detail-facts"><div><dt>В комплекте</dt><dd>' + lot.package + '</dd></div></dl></section>';
+    }
+
+    function trade() {
+      const lot = lots[0];
+      const next = activePrice + lot.step;
+      return '<a class="back" href="' + urlFor("list") + '">← Все лоты</a>' +
+        '<section class="live-screen">' + photo(lot) + '<div class="trade-panel">' + livePill() +
+        '<h1 tabindex="-1">' + lot.title + '</h1><div class="trade-grid">' +
+        '<div><small>Текущая ставка</small><strong class="price">' + asMoney(activePrice) + '</strong></div>' +
+        '<div><small>До окончания</small><strong class="clock">00:42</strong></div></div>' +
+        deliveryField(lot) + '<button type="button" class="btn primary" data-bid>' +
+        (demoSignedIn ? "Поставить " + asMoney(next) : "Войти и участвовать") + '</button>' +
+        (bidStatus ? '<p class="trade-status">' + bidStatus + '</p>' : '<p class="quiet">Шаг ' + asMoney(lot.step) + ' · оплата только после победы</p>') +
+        "</div></section>";
+    }
+
+    function favorites() {
+      const items = lots.filter(lot => saved.has(lot.id));
+      return '<div class="saved"><h1 tabindex="-1">Избранное</h1>' +
+        (items.length ? '<div class="lots">' + items.map(lotCard).join("") + "</div>" :
+          '<p>Сохранённые лоты появятся здесь.</p><div class="section-head">' + link("Открыть аукцион", "list", true) + "</div>") +
+        "</div>";
+    }
+
+    function render({ focus = false } = {}) {
+      app.dataset.theme = route.theme;
+      app.dataset.view = route.view;
+      document.querySelector("#home-link").href = urlFor("list");
+      document.querySelector("#auction-link").href = urlFor("list");
+      document.querySelector("#saved-link").href = urlFor("saved");
+      document.querySelector("#auction-link").setAttribute("aria-current", route.view === "saved" ? "false" : "page");
+      document.querySelector("#saved-link").setAttribute("aria-current", route.view === "saved" ? "page" : "false");
+      for (const button of document.querySelectorAll("[data-theme-button]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.themeButton === route.theme));
+      }
+      for (const button of document.querySelectorAll("[data-view-button]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.viewButton === route.view));
+      }
+      const selectedLot = lots.find(lot => lot.id === route.lotId);
+      const screen = { list: catalog, lot: () => detail(selectedLot), live: trade, saved: favorites };
+      content.innerHTML = screen[route.view]() + '<footer class="footer">Демонстрационные лоты · цены и статусы для сравнения дизайна</footer>';
+      if (focus) content.querySelector("h1")?.focus({ preventScroll: true });
+    }
+
+    function showDialog(markup, invoker) {
+      if (!dialog.open) returnFocus = invoker;
+      dialogContent.innerHTML = markup;
+      if (!dialog.open) dialog.showModal();
+      dialogContent.querySelector("input, button")?.focus();
+    }
+
+    function showSignIn(invoker) {
+      showDialog('<form id="email-form" class="dialog-body"><h2 id="dialog-title">Вход для участия</h2>' +
+        '<p>В демо письмо не отправляется. Покажем код на следующем шаге.</p>' +
+        '<label>Email<input type="email" name="email" autocomplete="email" required></label>' +
+        '<button class="btn primary" type="submit">Получить демо-код</button><button type="button" class="btn" data-close>Закрыть</button></form>', invoker);
+    }
+
+    function showCode() {
+      showDialog('<form id="code-form" class="dialog-body"><h2 id="dialog-title">Код из письма</h2>' +
+        '<p>Демо-код: <strong>' + demoCode + '</strong></p><label>Код<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>' +
+        '<p id="code-error" class="error" role="alert" hidden>Проверьте код и попробуйте снова.</p>' +
+        '<button class="btn primary" type="submit">Войти</button><button class="btn" type="button" data-close>Закрыть</button></form>');
+    }
+
+    function showBid(invoker, point) {
+      const next = activePrice + lots[0].step;
+      showDialog('<div class="dialog-body"><h2 id="dialog-title">Подтвердить ставку</h2>' +
+        '<dl class="detail-facts"><div><dt>Ставка</dt><dd>' + asMoney(next) + '</dd></div><div><dt>Доставка</dt><dd>' +
+        asMoney(point.price) + '</dd></div><div><dt>К оплате при победе</dt><dd>' + asMoney(next + point.price) +
+        '</dd></div></dl><button type="button" data-confirm-bid class="btn primary">Подтвердить ' + asMoney(next) +
+        '</button><button type="button" class="btn" data-close>Вернуться к торгам</button></div>', invoker);
+    }
+
+    document.querySelector(".lab").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.themeButton) location.hash = "#" + button.dataset.themeButton + "/" + route.view + (route.view === "lot" ? "/" + route.lotId : "");
+      if (button.dataset.viewButton) location.hash = urlFor(button.dataset.viewButton);
+    });
+
+    content.addEventListener("change", event => {
+      if (!event.target.matches("[data-pickup-for]")) return;
+      pickupByLot.set(Number(event.target.dataset.pickupFor), event.target.value);
+      render();
+      content.querySelector("#pickup")?.focus();
+    });
+
+    content.addEventListener("click", event => {
+      const favorite = event.target.closest("[data-save]");
+      if (favorite) {
+        const id = Number(favorite.dataset.save);
+        if (saved.has(id)) saved.delete(id);
+        else saved.add(id);
+        render();
+        content.querySelector("[data-save]")?.focus();
+      }
+      const bid = event.target.closest("[data-bid]");
+      if (!bid) return;
+      if (!demoSignedIn) { showSignIn(bid); return; }
+      const point = pickupPoints.find(item => item.id === pickupByLot.get(1));
+      if (!point) {
+        bidStatus = "Выберите пункт выдачи перед ставкой.";
+        announcement.textContent = bidStatus;
+        render();
+        content.querySelector("#pickup")?.focus();
+        return;
+      }
+      showBid(bid, point);
+    });
+
+    dialog.addEventListener("submit", event => {
+      event.preventDefault();
+      if (event.target.id === "email-form") showCode();
+      if (event.target.id !== "code-form") return;
+      if (new FormData(event.target).get("code") !== demoCode) {
+        dialogContent.querySelector("#code-error").hidden = false;
+        return;
+      }
+      demoSignedIn = true;
+      bidStatus = "Демо-вход подтверждён. Теперь можно сделать ставку.";
+      dialog.close();
+      render();
+      content.querySelector("[data-bid]")?.focus();
+    });
+
+    dialog.addEventListener("click", event => {
+      if (event.target.closest("[data-close]")) dialog.close();
+      if (!event.target.closest("[data-confirm-bid]")) return;
+      activePrice += lots[0].step;
+      deliveryLocked = true;
+      bidStatus = "Ставка принята · " + asMoney(activePrice);
+      announcement.textContent = bidStatus;
+      dialog.close();
+      render();
+      content.querySelector("[data-bid]")?.focus();
+    });
+    dialog.addEventListener("close", () => {
+      if (returnFocus?.isConnected) returnFocus.focus();
+      returnFocus = null;
+    });
+
+    window.addEventListener("hashchange", () => {
+      const next = parseRoute();
+      const changedScreen = next.view !== route.view || next.lotId !== route.lotId;
+      route = next;
+      render({ focus: changedScreen });
+    });
+    route = parseRoute();
+    render();
+  </script>
+</body>
+</html>

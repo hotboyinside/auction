@@ -1,0 +1,128 @@
+name: auction-foundation
+x-owner-env: &owner-env
+  AUCTION_DB_OWNER_PASSWORD: ${AUCTION_DB_OWNER_PASSWORD:-local-owner}
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      <<: *owner-env
+      POSTGRES_PASSWORD: ${AUCTION_DB_ADMIN_PASSWORD:-local-admin}
+      AUCTION_DB_APP_PASSWORD: ${AUCTION_DB_APP_PASSWORD:-local-runtime}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  migrate:
+    image: postgres:18
+    environment: *owner-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - ./infra/migrations:/migrations:ro
+      - ./services/auctions/migrations:/migration-sql/auctions:ro
+      - ./services/deals/migrations:/migration-sql/deals:ro
+    entrypoint: ['/bin/sh', '/migrations/run.sh']
+
+  fixture:
+    image: postgres:18
+    environment:
+      PGHOST: postgres
+      PGUSER: auctions_owner
+      PGDATABASE: auctions
+      PGPASSWORD: ${AUCTION_DB_OWNER_PASSWORD:-local-owner}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - ./infra/postgres/fixtures:/fixtures:ro
+    entrypoint: ['psql', '--no-psqlrc', '--file=/fixtures/auction.sql']
+
+  auctions:
+    build:
+      {
+        context: .,
+        dockerfile: infra/Dockerfile,
+        args: { APP: '@auction/auctions' },
+      }
+    command: ['node', 'services/auctions/dist/main.js']
+    environment:
+      AUCTIONS_HOST: 0.0.0.0
+      AUCTIONS_DATABASE_URL: postgres://auctions_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/auctions
+      AUCTIONS_FOUNDATION_FIXTURE: 'true'
+    depends_on:
+      fixture: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  deals:
+    build:
+      {
+        context: .,
+        dockerfile: infra/Dockerfile,
+        args: { APP: '@auction/deals' },
+      }
+    command: ['node', 'services/deals/dist/main.js']
+    environment:
+      DEALS_HOST: 0.0.0.0
+      DEALS_DATABASE_URL: postgres://deals_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/deals
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3002/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  web:
+    build:
+      {
+        context: .,
+        dockerfile: infra/Dockerfile,
+        args: { APP: '@auction/web' },
+      }
+    command:
+      [
+        'node',
+        'apps/web/node_modules/next/dist/bin/next',
+        'start',
+        'apps/web',
+        '--hostname',
+        '0.0.0.0',
+      ]
+    environment:
+      AUCTION_API_ORIGIN: http://auctions:3001
+      AUCTION_FOUNDATION_FIXTURE: 'true'
+    depends_on:
+      auctions: { condition: service_healthy }
+
+  nginx:
+    image: nginx:stable-alpine
+    depends_on:
+      web: { condition: service_started }
+      deals: { condition: service_healthy }
+    ports:
+      - '127.0.0.1:${AUCTION_WEB_PORT:-8080}:8080'
+    volumes:
+      - ./infra/nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgres-data:

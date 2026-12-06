@@ -1,0 +1,21 @@
+{
+  "name": "@auction/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/types.ts",
+    "./sse-events": {
+      "types": "./src/sse-events.ts",
+      "default": "./dist/sse-events.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "generate": "openapi-typescript ../../docs/openapi.yaml -o src/generated.ts",
+    "check:generated": "openapi-typescript ../../docs/openapi.yaml -o src/generated.ts --check"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.10.0"
+  }
+}

@@ -1,0 +1,62 @@
+:root {
+  --color-photo-background: var(--palette-stone-400);
+  --color-photo-label-background: var(--palette-stone-900);
+  --color-photo-label-text: var(--palette-paper-25);
+  --color-overlay: var(--palette-green-975-alpha-58);
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  color: var(--color-text-primary);
+  --color-background-primary: var(--palette-paper-200);
+  --color-background-secondary: var(--palette-paper-100);
+  --color-background-raised: var(--palette-paper-50);
+  --color-background-inset: var(--palette-sage-100);
+  --color-background-control: var(--palette-paper-150);
+  --color-text-primary: var(--palette-sage-850);
+  --color-text-secondary: var(--palette-sage-700);
+  --color-text-muted: var(--palette-sage-650);
+  --color-text-disabled: var(--palette-sage-600);
+  --color-border-default: var(--palette-sage-200);
+  --color-border-control: var(--palette-sage-500);
+  --color-action-primary: var(--palette-green-550);
+  --color-action-primary-hover: var(--palette-green-700);
+  --color-action-on-primary: var(--palette-paper-25);
+  --color-focus-ring: var(--palette-green-550);
+  --color-success-text: var(--palette-green-650);
+  --color-success-background: var(--palette-green-50);
+  --color-warning-text: var(--palette-amber-700);
+  --color-warning-background: var(--palette-amber-100);
+  --color-danger-text: var(--palette-clay-700);
+  --color-danger-background: var(--palette-clay-100);
+  --color-auction-timer: var(--palette-green-550);
+}
+
+[data-theme='dark'],
+[data-surface='live']:not([data-theme]) {
+  color-scheme: dark;
+  color: var(--color-text-primary);
+  --color-background-primary: var(--palette-green-950);
+  --color-background-secondary: var(--palette-green-850);
+  --color-background-raised: var(--palette-green-800);
+  --color-background-inset: var(--palette-green-775);
+  --color-background-control: var(--palette-green-900);
+  --color-text-primary: var(--palette-sage-50);
+  --color-text-secondary: var(--palette-sage-150);
+  --color-text-muted: var(--palette-sage-250);
+  --color-text-disabled: var(--palette-sage-300);
+  --color-border-default: var(--palette-green-500);
+  --color-border-control: var(--palette-sage-450);
+  --color-action-primary: var(--palette-lime-200);
+  --color-action-primary-hover: var(--palette-lime-50);
+  --color-action-on-primary: var(--palette-lime-900);
+  --color-focus-ring: var(--palette-lime-100);
+  --color-success-text: var(--palette-lime-50);
+  --color-success-background: var(--palette-green-750);
+  --color-warning-text: var(--palette-amber-300);
+  --color-warning-background: var(--palette-amber-850);
+  --color-danger-text: var(--palette-clay-200);
+  --color-danger-background: var(--palette-clay-850);
+  --color-auction-timer: var(--palette-lime-50);
+}
