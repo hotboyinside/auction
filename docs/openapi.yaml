@@ -791,15 +791,17 @@ paths:
       summary: Подать или повторить ставку
       operationId: submitBid
       description: >-
-        Авторизованный покупатель. Допуск проверяется для новой заявки. Подтверждённое решение по заявке после
-        проверки с серверным дедлайном. 201 означает, что решение создано, включая исход rejected. Если лот ещё
-        открыт и цена изменилась, проигравший гонку получает PRICE_CHANGED и текущую цену. Собственную
+        Авторизованный покупатель. Для новой заявки время решения берётся после блокировки аукциона.
+        Ставка с decidedAt строго раньше действующего дедлайна может быть принята при успешном коммите после
+        дедлайна. Допуск проверяется для новой заявки. 201 означает, что решение создано, включая исход rejected.
+        Если лот ещё открыт и цена изменилась, проигравший гонку получает PRICE_CHANGED и текущую цену. Собственную
         лидирующую ставку можно повысить на шаг.
 
 
         Повтор запроса. Тот же ID, сумма и ID котировки возвращают автору прежний исход, в том числе после
         блокировки допуска или закрытия лота. Состояние лота в ответе читается заново. Другие значения под тем
-        же ID дают 409.
+        же ID дают 409. Решения по заявкам доступны минимум 90 дней с момента завершения аукциона. Записи,
+        связанные с открытым спором или сверкой, остаются доступными до их завершения.
       parameters:
         - $ref: "#/components/parameters/Csrf"
       requestBody:
@@ -910,8 +912,10 @@ paths:
       summary: Проверить исход заявки
       operationId: getBidDecision
       description: >-
-        Только автор заявки. 404 для пока незафиксированного ID означает отсутствие подтверждённого исхода.
-        После потерянного ответа можно повторить PUT с тем же ID и телом.
+        Только автор заявки. Принятые и отклонённые решения доступны минимум 90 дней с момента завершения
+        аукциона. Записи, связанные с открытым спором или сверкой, остаются доступными до их завершения.
+        При потере ответа 404 в пределах срока означает, что подтверждённое решение пока отсутствует. Можно
+        повторить PUT с тем же ID и телом.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -3426,7 +3430,9 @@ paths:
       description: >-
         Редактор с действующей MFA-сессией. Сохранённое решение редактора применяется в порядке со ставками и
         закрытием. Версия и ID активного лота защищают от задержанной команды. После сбоя открытый прерванный
-        лот без итога отменяется; resume продолжает очередь по опубликованному порядку.
+        лот без итога отменяется. Во время паузы schedule_resume публикует время продолжения или null, сохраняя
+        паузу. resume открывает следующий лот вручную не раньше объявленного времени или завершает событие без
+        оставшихся лотов. Преждевременная команда resume возвращает 409.
 
 
         Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
@@ -5382,6 +5388,12 @@ components:
           format: uri-reference
         rules:
           $ref: "#/components/schemas/AuctionRules"
+        resumeAt:
+          description: Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
+          type:
+            - string
+            - "null"
+          format: date-time
     AuctionRules:
       type: object
       required:
@@ -5519,6 +5531,12 @@ components:
               minLength: 1
               maxLength: 600
             - type: "null"
+        resumeAt:
+          description: Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
+          type:
+            - string
+            - "null"
+          format: date-time
     LotSummary:
       type: object
       required:
@@ -5833,12 +5851,42 @@ components:
         - expectedAuctionVersion
         - expectedActiveLotId
         - reasonCode
+      oneOf:
+        - required:
+            - action
+            - reasonCode
+          properties:
+            action:
+              enum:
+                - pause
+                - resume
+            reasonCode:
+              enum:
+                - service_outage
+                - listing_error
+                - rule_violation
+                - service_restored
+            resumeAt: false
+        - required:
+            - action
+            - reasonCode
+            - resumeAt
+          properties:
+            action:
+              const: schedule_resume
+            reasonCode:
+              const: schedule_updated
+            resumeAt:
+              type:
+                - string
+                - "null"
       properties:
         action:
           type: string
           enum:
             - pause
             - resume
+            - schedule_resume
         reason:
           type: string
           minLength: 1
@@ -5856,6 +5904,13 @@ components:
             - listing_error
             - rule_violation
             - service_restored
+            - schedule_updated
+        resumeAt:
+          description: Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
+          type:
+            - string
+            - "null"
+          format: date-time
       additionalProperties: false
     AuctionTransition:
       type: object
