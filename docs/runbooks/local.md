@@ -37,4 +37,30 @@ docker compose logs migrate fixture auctions deals web nginx
 docker compose down
 ~~~
 
-Обычный docker compose down сохраняет локальный том PostgreSQL.
+Обычный `docker compose down` сохраняет именованные тома.
+
+## RabbitMQ для асинхронных задач
+
+RabbitMQ включается профилем `rabbitmq`. Foundation запускается самостоятельно, а порт AMQP доступен контейнерам внутри сети Compose.
+
+~~~sh
+docker compose up -d --wait rabbitmq
+docker compose exec rabbitmq rabbitmq-diagnostics -q ping
+~~~
+
+Локальный vhost называется `auction`, адрес брокера внутри сети — `rabbitmq:5672`. Для локальных ролей используются логины `auctions`, `deals` и `mail-worker`. Пароли локальных демонстрационных ролей имеют вид `local-rabbit-<логин>`. Для staging и production нужны собственные настройки и секреты.
+
+| Издатель | Обменник | Ключ маршрутизации | Очередь и потребитель |
+|---|---|---|---|
+| `auctions` | `auction.orders` | `lot.won` | `auction.orders` → `deals` |
+| `deals` | `auction.money` | `payment.execute`, `payment.reconcile` | `auction.money.execute`, `auction.money.reconcile` → `deals` |
+| `auctions` | `auction.email.otp` | `otp.send` | `auction.email.otp` → `mail-worker` |
+| `auctions`, `deals` | `auction.email.notifications` | `notification.send` | `auction.email.notifications` → `mail-worker` |
+
+Топология загружается из файла определений. Рабочие учётные записи могут публиковать только в свои обменники и читать свои очереди. Если потребитель отклоняет сообщение с `requeue=false`, брокер перенаправляет его в одноимённую очередь с суффиксом `.quarantine` через внутренний обменник. Издатель должен запрашивать подтверждение публикации и проверять возврат сообщений без маршрута. Текущий код аукционов и сделок пока не использует этот брокер. [Топология и ACL](../../infra/rabbitmq/definitions.json) · [Решение по доставке](../architecture.md#adr-3-rabbitmq-между-доменами-и-для-фоновых-задач)
+
+Интеграционный тест поднимает собственный Compose-проект, проверяет доставку и права и очищает его тестовый том.
+
+~~~sh
+AUCTION_TEST_RABBITMQ=1 pnpm exec node --import tsx --test tests/integration/broker-topology.test.ts
+~~~

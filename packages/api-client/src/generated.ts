@@ -465,7 +465,7 @@ export interface paths {
         };
         /**
          * Открыть файл по претензии
-         * @description Автор файла или редактор, работающий с претензией. Даёт короткоживущую ссылку. Не даёт доступа к вложениям другой стороны без решения поддержки.
+         * @description Автор файла или редактор с действующей MFA-сессией, работающий с претензией. Возвращает JSON с короткоживущей закрытой ссылкой. Доступ другой стороны требует решения поддержки.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -596,11 +596,34 @@ export interface paths {
         };
         /**
          * Открыть заказ
-         * @description Покупатель или продавец этого заказа, либо редактор. Форма ответа зависит от роли. Продавец получает данные отправки только после подтверждения оплаты.
+         * @description Покупатель или продавец этого заказа, либо редактор. Форма ответа зависит от роли. Продавец получает данные отправки только после подтверждения оплаты. Кабинет покупателя открывает связанные записи через GET /orders/{orderId}/related-records.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
         get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{orderId}/related-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                orderId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получить связанные записи заказа
+         * @description Покупатель этого заказа. Доступ сохраняется после повторного входа в тот же аккаунт. Включает обращения этого покупателя, запросы отмены и претензии по заказу, в том числе закрытые. ID заказа не даёт доступа к сообщениям другого автора. Сортировка по createdAt по убыванию, при равном времени по id по убыванию. Курсор связан с покупателем, ролью и заказом. Чужой или отсутствующий заказ возвращает 404. Повторное чтение не изменяет данные.
+         */
+        get: operations["listOrderRelatedRecords"];
         put?: never;
         post?: never;
         delete?: never;
@@ -750,7 +773,7 @@ export interface paths {
         };
         /**
          * Открыть претензию
-         * @description Покупатель этого заказа или редактор. Данные претензии и решение доступны покупателю и редактору. Покупатель видит свои материалы, редактор — материалы обеих сторон. Продавец получает только относящиеся к исполнению инструкции в SellerOrder.
+         * @description Покупатель этого заказа или редактор. Данные претензии и решение доступны покупателю и редактору. Покупатель видит свои материалы, редактор — материалы обеих сторон. Продавец получает только относящиеся к исполнению инструкции в SellerOrder. Закрытая претензия доступна по тому же ID. Несуществующий или недоступный дочерний ресурс возвращает 404.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -829,7 +852,7 @@ export interface paths {
         };
         /**
          * Проверить запрос отмены
-         * @description Покупатель этого заказа или редактор. Возвращает решение по запросу. Статус возврата показывается отдельно в заказе.
+         * @description Покупатель этого заказа или редактор. Возвращает решение по запросу. Статус возврата показывается отдельно в заказе. Обрабатываемый и закрытый запрос доступны по одному ID. Несуществующий или недоступный дочерний ресурс возвращает 404.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -876,7 +899,7 @@ export interface paths {
         };
         /**
          * Получить состояние обращения
-         * @description Автор обращения из своей сессии или редактор. Редактор отвечает через кабинет; гостю ответ приходит по email.
+         * @description Автор обращения по ID аккаунта из действующей сессии или редактор с действующей MFA-сессией. Новая сессия того же аккаунта сохраняет доступ к обращению, связанному с заказом. Знание ID и участие в одном заказе не дают доступа к обращению другого автора. Чужой или отсутствующий ресурс возвращает 404. Гость по публичному лоту получает ответ по email.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -1250,6 +1273,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/editor/auctions/{auctionId}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                auctionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получить журнал решений по аукциону
+         * @description Редактор с действующей MFA-сессией и доступом к аукциону. Журнал включает остановку, отмену прерванного лота, изменение времени продолжения и ручное возобновление. Каждая запись содержит ответственного, время, причину и результат зафиксированного решения. Заявки остаются в журнале лота. Сортировка по recordedAt по убыванию, при равном времени по id по убыванию. Курсор связан с аккаунтом редактора, ролью и аукционом. Роль без MFA возвращает 403, недоступный или отсутствующий аукцион — 404. Повторное чтение не изменяет данные.
+         */
+        get: operations["listEditorAuctionAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/editor/lots/{lotId}/bid-requests": {
         parameters: {
             query?: never;
@@ -1314,6 +1360,29 @@ export interface paths {
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
         get: operations["listOrdersForReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/editor/orders/{orderId}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                orderId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получить журнал решений по заказу
+         * @description Редактор с действующей MFA-сессией и доступом к заказу. Журнал показывает блокировку исполнения, решения об отмене, итог претензии и запросы и результаты сверки. Для события сверки moneyOperationId указывает исходную денежную операцию. Зафиксированный результат сверки доступен отдельно от момента её запроса. Сортировка по recordedAt по убыванию, при равном времени по id по убыванию. Курсор связан с аккаунтом редактора, ролью и заказом. Роль без MFA возвращает 403, недоступный или отсутствующий заказ — 404. Повторное чтение не изменяет данные.
+         */
+        get: operations["listEditorOrderAuditEvents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2466,6 +2535,148 @@ export interface components {
             data: components["schemas"]["OrderView"][];
             pagination: components["schemas"]["Pagination"];
         };
+        OrderRelatedRecord: {
+            /** @enum {string} */
+            kind: "support_ticket" | "cancellation_request" | "claim";
+            id: components["schemas"]["Id"];
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        } & ({
+            /** @constant */
+            kind: "support_ticket";
+            status: components["schemas"]["SupportTicket"]["status"];
+        } | {
+            /** @constant */
+            kind: "cancellation_request";
+            status: components["schemas"]["Cancellation"]["status"];
+        } | {
+            /** @constant */
+            kind: "claim";
+            status: components["schemas"]["Claim"]["status"];
+        });
+        OrderRelatedRecordPage: {
+            data: components["schemas"]["OrderRelatedRecord"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        EditorAuditActor: {
+            /** @constant */
+            kind: "editor";
+            id: components["schemas"]["Id"];
+            displayName: string;
+        } | {
+            /** @constant */
+            kind: "system";
+        };
+        EditorAuctionAuditEvent: {
+            id: components["schemas"]["Id"];
+            /** Format: date-time */
+            recordedAt: string;
+            actor: components["schemas"]["EditorAuditActor"];
+            action: components["schemas"]["AuctionTransitionInput"]["action"];
+            reason: string;
+            /** @enum {string} */
+            result: "paused" | "active_lot_cancelled" | "schedule_updated" | "resumed" | "completed";
+            /** @description Лот, затронутый решением, если применимо. */
+            lotId: components["schemas"]["Id"] | null;
+        } & ({
+            /** @constant */
+            action: "pause";
+            /** @enum {unknown} */
+            result: "paused" | "active_lot_cancelled";
+        } | {
+            /** @constant */
+            action: "schedule_resume";
+            /** @constant */
+            result: "schedule_updated";
+        } | {
+            /** @constant */
+            action: "resume";
+            /** @enum {unknown} */
+            result: "resumed" | "completed";
+        });
+        EditorOrderAuditEvent: {
+            id: components["schemas"]["Id"];
+            /** Format: date-time */
+            recordedAt: string;
+            actor: components["schemas"]["EditorAuditActor"];
+            /** @enum {string} */
+            action: "hold_placed" | "hold_released" | "cancellation_decision" | "unpaid_cancellation" | "claim_decision" | "reconciliation_requested" | "reconciliation_result";
+            reason: string;
+            /** @enum {string} */
+            result: "held" | "released" | "accepted" | "rejected" | "checking" | "cancelled" | "blocked" | "awaiting_evidence" | "awaiting_return" | "resolved_refund" | "resolved_no_refund" | "queued" | "needs_review" | "resolved";
+            /** @description ID исходной денежной операции для события сверки. */
+            moneyOperationId: components["schemas"]["Id"] | null;
+            /** @description Зафиксированный статус денежной операции, известный на момент результата сверки. */
+            moneyOperationStatus: components["schemas"]["MoneyOperation"]["status"] | null;
+        } & ({
+            /** @constant */
+            action: "reconciliation_result";
+            /** @enum {unknown} */
+            result?: "needs_review" | "resolved";
+            moneyOperationId?: components["schemas"]["Id"];
+            moneyOperationStatus?: components["schemas"]["MoneyOperation"]["status"];
+        } | {
+            /** @constant */
+            action: "reconciliation_requested";
+            /** @constant */
+            result?: "queued";
+            moneyOperationId?: components["schemas"]["Id"];
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        } | {
+            /** @constant */
+            action: "hold_placed";
+            /** @constant */
+            result: "held";
+            /** @constant */
+            moneyOperationId?: unknown;
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        } | {
+            /** @constant */
+            action: "hold_released";
+            /** @constant */
+            result: "released";
+            /** @constant */
+            moneyOperationId?: unknown;
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        } | {
+            /** @constant */
+            action: "cancellation_decision";
+            /** @enum {unknown} */
+            result: "accepted" | "rejected";
+            /** @constant */
+            moneyOperationId?: unknown;
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        } | {
+            /** @constant */
+            action: "unpaid_cancellation";
+            result: components["schemas"]["UnpaidCancellation"]["status"];
+            /** @constant */
+            moneyOperationId?: unknown;
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        } | {
+            /** @constant */
+            action: "claim_decision";
+            /** @enum {unknown} */
+            result: "awaiting_evidence" | "awaiting_return" | "resolved_refund" | "resolved_no_refund";
+            /** @constant */
+            moneyOperationId?: unknown;
+            /** @constant */
+            moneyOperationStatus?: unknown;
+        });
+        EditorAuctionAuditPage: {
+            data: components["schemas"]["EditorAuctionAuditEvent"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        EditorOrderAuditPage: {
+            data: components["schemas"]["EditorOrderAuditEvent"][];
+            pagination: components["schemas"]["Pagination"];
+        };
         EditorTicketPage: {
             data: components["schemas"]["EditorTicket"][];
             pagination: components["schemas"]["Pagination"];
@@ -2729,6 +2940,130 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Запрос не соответствует схеме. */
+        PrivateInvalidRequest: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:invalid_request",
+                 *       "title": "Request does not match the schema",
+                 *       "status": 400,
+                 *       "code": "INVALID_REQUEST",
+                 *       "detail": "Request does not match the schema",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Требуется действующая сессия. */
+        PrivateUnauthenticated: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:session_required",
+                 *       "title": "Session required",
+                 *       "status": 401,
+                 *       "code": "SESSION_REQUIRED",
+                 *       "detail": "A valid session is required.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Операция недоступна с текущими правами или CSRF-токеном. */
+        PrivateForbidden: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:forbidden",
+                 *       "title": "Forbidden",
+                 *       "status": 403,
+                 *       "code": "FORBIDDEN",
+                 *       "detail": "The current permissions or CSRF token do not allow this operation.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Ресурс отсутствует или скрыт от текущего участника. */
+        PrivateNotFound: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:not_found",
+                 *       "title": "Resource not found",
+                 *       "status": 404,
+                 *       "code": "NOT_FOUND",
+                 *       "detail": "The resource was not found or is unavailable to the current participant.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Повторите после интервала из Retry-After. */
+        PrivateRateLimited: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                /** @description Секунды до следующей попытки. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:rate_limited",
+                 *       "title": "Too many requests",
+                 *       "status": 429,
+                 *       "code": "RATE_LIMITED",
+                 *       "detail": "Try again after the interval specified in Retry-After.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Операция временно недоступна. После неоднозначной записи проверьте исход по исходному идентификатору. */
+        PrivateServiceUnavailable: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                /** @description Секунды до следующей попытки. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:service_unavailable",
+                 *       "title": "Service unavailable",
+                 *       "status": 503,
+                 *       "code": "SERVICE_UNAVAILABLE",
+                 *       "detail": "The operation is temporarily unavailable. If a write has an unknown outcome, check it using the original identifier.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
     };
     parameters: {
         /** @description Непрозрачный курсор, привязанный к набору фильтров и доступу. */
@@ -2743,7 +3078,13 @@ export interface components {
         Csrf: string;
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /**
+         * @description Закрытые данные сессии не кешируются браузером или общим прокси.
+         * @example private, no-store
+         */
+        PrivateNoStore: "private, no-store";
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -3700,20 +4041,19 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentAccess"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     listOwnListings: {
@@ -3987,8 +4327,7 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     /** @description Сильная версия ресурса для If-Match. */
                     ETag?: string;
                     [name: string]: unknown;
@@ -3997,12 +4336,47 @@ export interface operations {
                     "application/json": components["schemas"]["OrderView"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
+        };
+    };
+    listOrderRelatedRecords: {
+        parameters: {
+            query?: {
+                /** @description Непрозрачный курсор, привязанный к набору фильтров и доступу. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                orderId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Страница записей. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderRelatedRecordPage"];
+                };
+            };
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     setFulfillmentContact: {
@@ -4354,8 +4728,7 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     /** @description Сильная версия ресурса для If-Match. */
                     ETag?: string;
                     [name: string]: unknown;
@@ -4364,12 +4737,12 @@ export interface operations {
                     "application/json": components["schemas"]["Claim"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     submitClaimEvidence: {
@@ -4499,8 +4872,7 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     /** @description Сильная версия ресурса для If-Match. */
                     ETag?: string;
                     [name: string]: unknown;
@@ -4509,12 +4881,12 @@ export interface operations {
                     "application/json": components["schemas"]["Cancellation"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     createSupportTicket: {
@@ -4581,8 +4953,7 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     /** @description Сильная версия ресурса для If-Match. */
                     ETag?: string;
                     [name: string]: unknown;
@@ -4591,12 +4962,12 @@ export interface operations {
                     "application/json": components["schemas"]["SupportTicket"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     listFavorites: {
@@ -5351,6 +5722,41 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listEditorAuctionAuditEvents: {
+        parameters: {
+            query?: {
+                /** @description Непрозрачный курсор, привязанный к набору фильтров и доступу. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                auctionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Страница записей. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorAuctionAuditPage"];
+                };
+            };
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
+        };
+    };
     listLotBidJournal: {
         parameters: {
             query?: {
@@ -5472,6 +5878,41 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEditorOrderAuditEvents: {
+        parameters: {
+            query?: {
+                /** @description Непрозрачный курсор, привязанный к набору фильтров и доступу. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Идентификатор ресурса. */
+                orderId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Страница записей. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorOrderAuditPage"];
+                };
+            };
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     recordCarrierObservation: {

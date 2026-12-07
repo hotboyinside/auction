@@ -1,0 +1,281 @@
+{
+  "users": [
+    {
+      "name": "auctions",
+      "password_hash": "hZ9g3YU0PY0OtANEKQz42IEis6qWBQCTwCMNJQnesbReRi2q",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "deals",
+      "password_hash": "NbAJVb5vu6ZVuasJ0aYxUPgCHcamoS3eml7vMAzyaYFHpe2A",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "mail-worker",
+      "password_hash": "RhDN9Pu2Ze4SkJZw7FzyF+4ED4xHoMshTHmGjK21RLY1w8ik",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "auction"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "auctions",
+      "vhost": "auction",
+      "configure": "^$",
+      "write": "^auction\\.(orders|email\\.(otp|notifications))$",
+      "read": "^$"
+    },
+    {
+      "user": "deals",
+      "vhost": "auction",
+      "configure": "^$",
+      "write": "^auction\\.(money|email\\.notifications)$",
+      "read": "^auction\\.(orders|money\\.(execute|reconcile))$"
+    },
+    {
+      "user": "mail-worker",
+      "vhost": "auction",
+      "configure": "^$",
+      "write": "^$",
+      "read": "^auction\\.email\\.(otp|notifications)$"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "auction.orders",
+      "vhost": "auction",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "auction.money",
+      "vhost": "auction",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "auction.email.otp",
+      "vhost": "auction",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "auction.email.notifications",
+      "vhost": "auction",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "auction.quarantine",
+      "vhost": "auction",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": true,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "auction.orders",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "auction.quarantine",
+        "x-dead-letter-routing-key": "auction.orders"
+      }
+    },
+    {
+      "name": "auction.orders.quarantine",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "auction.money.execute",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "auction.quarantine",
+        "x-dead-letter-routing-key": "auction.money.execute"
+      }
+    },
+    {
+      "name": "auction.money.execute.quarantine",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "auction.money.reconcile",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "auction.quarantine",
+        "x-dead-letter-routing-key": "auction.money.reconcile"
+      }
+    },
+    {
+      "name": "auction.money.reconcile.quarantine",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "auction.email.otp",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "auction.quarantine",
+        "x-dead-letter-routing-key": "auction.email.otp"
+      }
+    },
+    {
+      "name": "auction.email.otp.quarantine",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "auction.email.notifications",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "auction.quarantine",
+        "x-dead-letter-routing-key": "auction.email.notifications"
+      }
+    },
+    {
+      "name": "auction.email.notifications.quarantine",
+      "vhost": "auction",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "auction.orders",
+      "vhost": "auction",
+      "destination": "auction.orders",
+      "destination_type": "queue",
+      "routing_key": "lot.won",
+      "arguments": {}
+    },
+    {
+      "source": "auction.quarantine",
+      "vhost": "auction",
+      "destination": "auction.orders.quarantine",
+      "destination_type": "queue",
+      "routing_key": "auction.orders",
+      "arguments": {}
+    },
+    {
+      "source": "auction.money",
+      "vhost": "auction",
+      "destination": "auction.money.execute",
+      "destination_type": "queue",
+      "routing_key": "payment.execute",
+      "arguments": {}
+    },
+    {
+      "source": "auction.quarantine",
+      "vhost": "auction",
+      "destination": "auction.money.execute.quarantine",
+      "destination_type": "queue",
+      "routing_key": "auction.money.execute",
+      "arguments": {}
+    },
+    {
+      "source": "auction.money",
+      "vhost": "auction",
+      "destination": "auction.money.reconcile",
+      "destination_type": "queue",
+      "routing_key": "payment.reconcile",
+      "arguments": {}
+    },
+    {
+      "source": "auction.quarantine",
+      "vhost": "auction",
+      "destination": "auction.money.reconcile.quarantine",
+      "destination_type": "queue",
+      "routing_key": "auction.money.reconcile",
+      "arguments": {}
+    },
+    {
+      "source": "auction.email.otp",
+      "vhost": "auction",
+      "destination": "auction.email.otp",
+      "destination_type": "queue",
+      "routing_key": "otp.send",
+      "arguments": {}
+    },
+    {
+      "source": "auction.quarantine",
+      "vhost": "auction",
+      "destination": "auction.email.otp.quarantine",
+      "destination_type": "queue",
+      "routing_key": "auction.email.otp",
+      "arguments": {}
+    },
+    {
+      "source": "auction.email.notifications",
+      "vhost": "auction",
+      "destination": "auction.email.notifications",
+      "destination_type": "queue",
+      "routing_key": "notification.send",
+      "arguments": {}
+    },
+    {
+      "source": "auction.quarantine",
+      "vhost": "auction",
+      "destination": "auction.email.notifications.quarantine",
+      "destination_type": "queue",
+      "routing_key": "auction.email.notifications",
+      "arguments": {}
+    }
+  ]
+}

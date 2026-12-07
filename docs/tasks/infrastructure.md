@@ -200,9 +200,9 @@
 
 ### Проверка
 
-- `docker compose up -d rabbitmq`
+- `docker compose up -d --wait rabbitmq`
 - `docker compose exec rabbitmq rabbitmq-diagnostics -q ping`
-- `pnpm test:integration broker-topology`
+- `AUCTION_TEST_RABBITMQ=1 pnpm exec node --import tsx --test tests/integration/broker-topology.test.ts`
 
 <a id="inf-004-параллельность"></a>
 

@@ -1242,8 +1242,8 @@ paths:
       summary: Открыть файл по претензии
       operationId: getClaimAttachment
       description: >-
-        Автор файла или редактор, работающий с претензией. Даёт короткоживущую ссылку. Не даёт доступа к
-        вложениям другой стороны без решения поддержки.
+        Автор файла или редактор с действующей MFA-сессией, работающий с претензией. Возвращает JSON с
+        короткоживущей закрытой ссылкой. Доступ другой стороны требует решения поддержки.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -1252,26 +1252,23 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AttachmentAccess"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /me/listings:
     get:
       tags:
@@ -1618,7 +1615,8 @@ paths:
       operationId: getOrder
       description: >-
         Покупатель или продавец этого заказа, либо редактор. Форма ответа зависит от роли. Продавец получает
-        данные отправки только после подтверждения оплаты.
+        данные отправки только после подтверждения оплаты. Кабинет покупателя открывает связанные записи через
+        GET /orders/{orderId}/related-records.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -1638,10 +1636,7 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
             ETag:
               description: Сильная версия ресурса для If-Match.
               schema:
@@ -1652,17 +1647,86 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderView"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
+  /orders/{orderId}/related-records:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Id"
+        description: Идентификатор ресурса.
+    get:
+      tags:
+        - Orders
+      summary: Получить связанные записи заказа
+      operationId: listOrderRelatedRecords
+      description: >-
+        Покупатель этого заказа. Доступ сохраняется после повторного входа в тот же аккаунт. Включает
+        обращения этого покупателя, запросы отмены и претензии по заказу, в том числе закрытые. ID заказа не
+        даёт доступа к сообщениям другого автора. Сортировка по createdAt по убыванию, при равном времени по
+        id по убыванию. Курсор связан с покупателем, ролью и заказом. Чужой или отсутствующий заказ возвращает
+        404. Повторное чтение не изменяет данные.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Страница записей.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderRelatedRecordPage"
+              examples:
+                history:
+                  summary: Собственные связанные записи после повторного входа
+                  value:
+                    data:
+                      - kind: support_ticket
+                        id: 10000000-0000-4000-8000-000000000075
+                        status: resolved
+                        createdAt: 2026-12-16T12:00:00Z
+                      - kind: claim
+                        id: 10000000-0000-4000-8000-000000000076
+                        status: resolved_no_refund
+                        createdAt: 2026-12-15T12:00:00Z
+                      - kind: cancellation_request
+                        id: 10000000-0000-4000-8000-000000000077
+                        status: rejected
+                        createdAt: 2026-12-14T12:00:00Z
+                    pagination:
+                      nextCursor: null
+                empty:
+                  summary: У покупателя пока нет связанных записей
+                  value:
+                    data: []
+                    pagination:
+                      nextCursor: null
+        "400":
+          $ref: "#/components/responses/PrivateInvalidRequest"
+        "401":
+          $ref: "#/components/responses/PrivateUnauthenticated"
+        "403":
+          $ref: "#/components/responses/PrivateForbidden"
+        "404":
+          $ref: "#/components/responses/PrivateNotFound"
+        "429":
+          $ref: "#/components/responses/PrivateRateLimited"
+        "503":
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /orders/{orderId}/fulfillment-contact:
     parameters:
       - name: orderId
@@ -2112,7 +2176,8 @@ paths:
       description: >-
         Покупатель этого заказа или редактор. Данные претензии и решение доступны покупателю и редактору.
         Покупатель видит свои материалы, редактор — материалы обеих сторон. Продавец получает только относящиеся
-        к исполнению инструкции в SellerOrder.
+        к исполнению инструкции в SellerOrder. Закрытая претензия доступна по тому же ID. Несуществующий или
+        недоступный дочерний ресурс возвращает 404.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -2121,10 +2186,7 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
             ETag:
               description: Сильная версия ресурса для If-Match.
               schema:
@@ -2135,17 +2197,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Claim"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /orders/{orderId}/claims/{claimId}/evidence:
     parameters:
       - name: orderId
@@ -2320,7 +2382,8 @@ paths:
       operationId: getCancellation
       description: >-
         Покупатель этого заказа или редактор. Возвращает решение по запросу. Статус возврата показывается
-        отдельно в заказе.
+        отдельно в заказе. Обрабатываемый и закрытый запрос доступны по одному ID. Несуществующий или
+        недоступный дочерний ресурс возвращает 404.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -2329,10 +2392,7 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
             ETag:
               description: Сильная версия ресурса для If-Match.
               schema:
@@ -2343,17 +2403,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/Cancellation"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /support-tickets:
     post:
       tags:
@@ -2440,8 +2500,10 @@ paths:
       summary: Получить состояние обращения
       operationId: getSupportTicket
       description: >-
-        Автор обращения из своей сессии или редактор. Редактор отвечает через кабинет; гостю ответ приходит по
-        email.
+        Автор обращения по ID аккаунта из действующей сессии или редактор с действующей MFA-сессией. Новая
+        сессия того же аккаунта сохраняет доступ к обращению, связанному с заказом. Знание ID и участие
+        в одном заказе не дают доступа к обращению другого автора. Чужой или отсутствующий ресурс
+        возвращает 404. Гость по публичному лоту получает ответ по email.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -2450,10 +2512,7 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
             ETag:
               description: Сильная версия ресурса для If-Match.
               schema:
@@ -2464,17 +2523,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/SupportTicket"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /me/favorites:
     get:
       tags:
@@ -3487,6 +3546,68 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /editor/auctions/{auctionId}/audit-events:
+    parameters:
+      - name: auctionId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Id"
+        description: Идентификатор ресурса.
+    get:
+      tags:
+        - Editor
+      summary: Получить журнал решений по аукциону
+      operationId: listEditorAuctionAuditEvents
+      description: >-
+        Редактор с действующей MFA-сессией и доступом к аукциону. Журнал включает остановку, отмену
+        прерванного лота, изменение времени продолжения и ручное возобновление. Каждая запись содержит
+        ответственного, время, причину и результат зафиксированного решения. Заявки остаются в журнале лота.
+        Сортировка по recordedAt по убыванию, при равном времени по id по убыванию. Курсор связан с аккаунтом
+        редактора, ролью и аукционом. Роль без MFA возвращает 403, недоступный или отсутствующий аукцион — 404.
+        Повторное чтение не изменяет данные.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Страница записей.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditorAuctionAuditPage"
+              examples:
+                pause:
+                  summary: Пауза с зафиксированной отменой прерванного лота
+                  value:
+                    data:
+                      - id: 10000000-0000-4000-8000-000000000078
+                        recordedAt: 2026-12-10T16:01:00Z
+                        actor:
+                          kind: editor
+                          id: 10000000-0000-4000-8000-000000000034
+                          displayName: Ирина К.
+                        action: pause
+                        reason: Сервис не подтверждал исходы заявок.
+                        result: active_lot_cancelled
+                        lotId: 10000000-0000-4000-8000-000000000003
+                    pagination:
+                      nextCursor: null
+        "400":
+          $ref: "#/components/responses/PrivateInvalidRequest"
+        "401":
+          $ref: "#/components/responses/PrivateUnauthenticated"
+        "403":
+          $ref: "#/components/responses/PrivateForbidden"
+        "404":
+          $ref: "#/components/responses/PrivateNotFound"
+        "429":
+          $ref: "#/components/responses/PrivateRateLimited"
+        "503":
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /editor/lots/{lotId}/bid-requests:
     parameters:
       - name: lotId
@@ -3646,6 +3767,78 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /editor/orders/{orderId}/audit-events:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Id"
+        description: Идентификатор ресурса.
+    get:
+      tags:
+        - Editor
+      summary: Получить журнал решений по заказу
+      operationId: listEditorOrderAuditEvents
+      description: >-
+        Редактор с действующей MFA-сессией и доступом к заказу. Журнал показывает блокировку
+        исполнения, решения об отмене, итог претензии и запросы и результаты сверки. Для события сверки
+        moneyOperationId указывает исходную денежную операцию. Зафиксированный результат сверки доступен
+        отдельно от момента её запроса. Сортировка по recordedAt по убыванию, при равном времени по id по
+        убыванию. Курсор связан с аккаунтом редактора, ролью и заказом. Роль без MFA возвращает 403,
+        недоступный или отсутствующий заказ — 404. Повторное чтение не изменяет данные.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Страница записей.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditorOrderAuditPage"
+              examples:
+                reconciliation:
+                  summary: Результат сверки зафиксирован обработчиком
+                  value:
+                    data:
+                      - id: 10000000-0000-4000-8000-000000000079
+                        recordedAt: 2026-12-16T12:01:00Z
+                        actor:
+                          kind: system
+                        action: reconciliation_result
+                        reason: Провайдер подтвердил исход операции.
+                        result: resolved
+                        moneyOperationId: 10000000-0000-4000-8000-000000000046
+                        moneyOperationStatus: succeeded
+                      - id: 10000000-0000-4000-8000-000000000080
+                        recordedAt: 2026-12-16T12:00:00Z
+                        actor:
+                          kind: editor
+                          id: 10000000-0000-4000-8000-000000000034
+                          displayName: Ирина К.
+                        action: reconciliation_requested
+                        reason: Оплата ожидает подтверждения.
+                        result: queued
+                        moneyOperationId: 10000000-0000-4000-8000-000000000046
+                        moneyOperationStatus: null
+                    pagination:
+                      nextCursor: null
+        "400":
+          $ref: "#/components/responses/PrivateInvalidRequest"
+        "401":
+          $ref: "#/components/responses/PrivateUnauthenticated"
+        "403":
+          $ref: "#/components/responses/PrivateForbidden"
+        "404":
+          $ref: "#/components/responses/PrivateNotFound"
+        "429":
+          $ref: "#/components/responses/PrivateRateLimited"
+        "503":
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /editor/orders/{orderId}/shipment-observations:
     parameters:
       - name: orderId
@@ -4754,6 +4947,14 @@ components:
         minLength: 1
         maxLength: 300
       description: Токен своей сессии из GET /me/session.
+  headers:
+    PrivateNoStore:
+      description: Закрытые данные сессии не кешируются браузером или общим прокси.
+      required: true
+      schema:
+        type: string
+        const: private, no-store
+      example: private, no-store
   responses:
     InvalidRequest:
       description: Запрос не соответствует схеме.
@@ -4895,6 +5096,114 @@ components:
     ServiceUnavailable:
       description: Операция временно недоступна. После неоднозначной записи проверьте исход по исходному идентификатору.
       headers:
+        Retry-After:
+          description: Секунды до следующей попытки.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3600
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:service_unavailable
+            title: Service unavailable
+            status: 503
+            code: SERVICE_UNAVAILABLE
+            detail: The operation is temporarily unavailable. If a write has an unknown outcome, check it using the original identifier.
+            requestId: req-example
+    PrivateInvalidRequest:
+      description: Запрос не соответствует схеме.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:invalid_request
+            title: Request does not match the schema
+            status: 400
+            code: INVALID_REQUEST
+            detail: Request does not match the schema
+            requestId: req-example
+    PrivateUnauthenticated:
+      description: Требуется действующая сессия.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:session_required
+            title: Session required
+            status: 401
+            code: SESSION_REQUIRED
+            detail: A valid session is required.
+            requestId: req-example
+    PrivateForbidden:
+      description: Операция недоступна с текущими правами или CSRF-токеном.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:forbidden
+            title: Forbidden
+            status: 403
+            code: FORBIDDEN
+            detail: The current permissions or CSRF token do not allow this operation.
+            requestId: req-example
+    PrivateNotFound:
+      description: Ресурс отсутствует или скрыт от текущего участника.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:not_found
+            title: Resource not found
+            status: 404
+            code: NOT_FOUND
+            detail: The resource was not found or is unavailable to the current participant.
+            requestId: req-example
+    PrivateRateLimited:
+      description: Повторите после интервала из Retry-After.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
+        Retry-After:
+          description: Секунды до следующей попытки.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3600
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:rate_limited
+            title: Too many requests
+            status: 429
+            code: RATE_LIMITED
+            detail: Try again after the interval specified in Retry-After.
+            requestId: req-example
+    PrivateServiceUnavailable:
+      description: Операция временно недоступна. После неоднозначной записи проверьте исход по исходному идентификатору.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/PrivateNoStore"
         Retry-After:
           description: Секунды до следующей попытки.
           schema:
@@ -7223,6 +7532,309 @@ components:
             $ref: "#/components/schemas/OrderView"
         pagination:
           $ref: "#/components/schemas/Pagination"
+    OrderRelatedRecord:
+      type: object
+      required:
+        - kind
+        - id
+        - status
+        - createdAt
+      properties:
+        kind:
+          type: string
+          enum:
+            - support_ticket
+            - cancellation_request
+            - claim
+        id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      oneOf:
+        - required:
+            - kind
+            - status
+          properties:
+            kind:
+              const: support_ticket
+            status:
+              $ref: "#/components/schemas/SupportTicket/properties/status"
+        - required:
+            - kind
+            - status
+          properties:
+            kind:
+              const: cancellation_request
+            status:
+              $ref: "#/components/schemas/Cancellation/properties/status"
+        - required:
+            - kind
+            - status
+          properties:
+            kind:
+              const: claim
+            status:
+              $ref: "#/components/schemas/Claim/properties/status"
+      additionalProperties: false
+    OrderRelatedRecordPage:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderRelatedRecord"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+      additionalProperties: false
+    EditorAuditActor:
+      oneOf:
+        - type: object
+          required:
+            - kind
+            - id
+            - displayName
+          properties:
+            kind:
+              const: editor
+            id:
+              $ref: "#/components/schemas/Id"
+            displayName:
+              type: string
+              minLength: 1
+              maxLength: 140
+          additionalProperties: false
+        - type: object
+          required:
+            - kind
+          properties:
+            kind:
+              const: system
+          additionalProperties: false
+    EditorAuctionAuditEvent:
+      type: object
+      required:
+        - id
+        - recordedAt
+        - actor
+        - action
+        - reason
+        - result
+        - lotId
+      oneOf:
+        - required: [action, result]
+          properties:
+            action:
+              const: pause
+            result:
+              enum: [paused, active_lot_cancelled]
+        - required: [action, result]
+          properties:
+            action:
+              const: schedule_resume
+            result:
+              const: schedule_updated
+        - required: [action, result]
+          properties:
+            action:
+              const: resume
+            result:
+              enum: [resumed, completed]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        recordedAt:
+          type: string
+          format: date-time
+        actor:
+          $ref: "#/components/schemas/EditorAuditActor"
+        action:
+          $ref: "#/components/schemas/AuctionTransitionInput/properties/action"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        result:
+          type: string
+          enum:
+            - paused
+            - active_lot_cancelled
+            - schedule_updated
+            - resumed
+            - completed
+        lotId:
+          description: Лот, затронутый решением, если применимо.
+          anyOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+      additionalProperties: false
+    EditorOrderAuditEvent:
+      type: object
+      required:
+        - id
+        - recordedAt
+        - actor
+        - action
+        - reason
+        - result
+        - moneyOperationId
+        - moneyOperationStatus
+      oneOf:
+        - required:
+            - action
+          properties:
+            action:
+              const: reconciliation_result
+            result:
+              enum:
+                - needs_review
+                - resolved
+            moneyOperationId:
+              $ref: "#/components/schemas/Id"
+            moneyOperationStatus:
+              $ref: "#/components/schemas/MoneyOperation/properties/status"
+        - required:
+            - action
+          properties:
+            action:
+              const: reconciliation_requested
+            result:
+              const: queued
+            moneyOperationId:
+              $ref: "#/components/schemas/Id"
+            moneyOperationStatus:
+              const: null
+        - required: [action, result]
+          properties:
+            action:
+              const: hold_placed
+            result:
+              const: held
+            moneyOperationId:
+              const: null
+            moneyOperationStatus:
+              const: null
+        - required: [action, result]
+          properties:
+            action:
+              const: hold_released
+            result:
+              const: released
+            moneyOperationId:
+              const: null
+            moneyOperationStatus:
+              const: null
+        - required: [action, result]
+          properties:
+            action:
+              const: cancellation_decision
+            result:
+              enum: [accepted, rejected]
+            moneyOperationId:
+              const: null
+            moneyOperationStatus:
+              const: null
+        - required: [action, result]
+          properties:
+            action:
+              const: unpaid_cancellation
+            result:
+              $ref: "#/components/schemas/UnpaidCancellation/properties/status"
+            moneyOperationId:
+              const: null
+            moneyOperationStatus:
+              const: null
+        - required: [action, result]
+          properties:
+            action:
+              const: claim_decision
+            result:
+              enum: [awaiting_evidence, awaiting_return, resolved_refund, resolved_no_refund]
+            moneyOperationId:
+              const: null
+            moneyOperationStatus:
+              const: null
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        recordedAt:
+          type: string
+          format: date-time
+        actor:
+          $ref: "#/components/schemas/EditorAuditActor"
+        action:
+          type: string
+          enum:
+            - hold_placed
+            - hold_released
+            - cancellation_decision
+            - unpaid_cancellation
+            - claim_decision
+            - reconciliation_requested
+            - reconciliation_result
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        result:
+          type: string
+          enum:
+            - held
+            - released
+            - accepted
+            - rejected
+            - checking
+            - cancelled
+            - blocked
+            - awaiting_evidence
+            - awaiting_return
+            - resolved_refund
+            - resolved_no_refund
+            - queued
+            - needs_review
+            - resolved
+        moneyOperationId:
+          description: ID исходной денежной операции для события сверки.
+          anyOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        moneyOperationStatus:
+          description: Зафиксированный статус денежной операции, известный на момент результата сверки.
+          anyOf:
+            - $ref: "#/components/schemas/MoneyOperation/properties/status"
+            - type: "null"
+      additionalProperties: false
+    EditorAuctionAuditPage:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EditorAuctionAuditEvent"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+      additionalProperties: false
+    EditorOrderAuditPage:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EditorOrderAuditEvent"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+      additionalProperties: false
     EditorTicketPage:
       type: object
       required:

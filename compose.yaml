@@ -28,6 +28,20 @@ services:
       - ./services/deals/migrations:/migration-sql/deals:ro
     entrypoint: ['/bin/sh', '/migrations/run.sh']
 
+  rabbitmq:
+    image: rabbitmq:4.4.1
+    profiles: ['rabbitmq']
+    hostname: rabbitmq
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-auction.conf:ro
+      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/auction-definitions.json:ro
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_listener', '5672']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
   fixture:
     image: postgres:18
     environment:
@@ -126,3 +140,4 @@ services:
 
 volumes:
   postgres-data:
+  rabbitmq-data:
