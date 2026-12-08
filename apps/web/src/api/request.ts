@@ -1,6 +1,5 @@
 import type { ApiPath } from '../constants/apiRoutes'
-
-const DEFAULT_TIMEOUT_MS = 2500
+import { httpTimeouts } from '../constants/timing'
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
@@ -82,7 +81,7 @@ export function createRequest(resolveUrl: (path: ApiPath) => ApiPath | URL) {
       headers.set('Content-Type', 'application/json')
     }
 
-    const signal = options.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS)
+    const signal = options.signal ?? AbortSignal.timeout(httpTimeouts.requestMs)
     let response: Response
 
     try {

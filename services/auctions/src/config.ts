@@ -28,5 +28,28 @@ export function readConfig(env: Env = process.env) {
     )
   }
 
-  return { host, port, databaseUrl, fixtureEnabled }
+  const origin = readUrl(env, 'AUCTIONS_WEB_ORIGIN', ['http:', 'https:'])
+  const secret = env.AUCTIONS_AUTH_SECRET
+
+  if (origin && origin.href !== origin.origin + '/') {
+    throw new Error('AUCTIONS_WEB_ORIGIN must contain only an HTTP origin')
+  }
+
+  if (
+    (origin || secret !== undefined) &&
+    (!origin || !secret || secret.trim().length < 32 || !databaseUrl)
+  ) {
+    throw new Error(
+      'Email authentication requires AUCTIONS_WEB_ORIGIN, AUCTIONS_DATABASE_URL and AUCTIONS_AUTH_SECRET (at least 32 characters)',
+    )
+  }
+
+  if (isProduction && origin && origin.protocol !== 'https:') {
+    throw new Error('AUCTIONS_WEB_ORIGIN must use HTTPS in production')
+  }
+
+  const emailChallenge =
+    origin && secret ? { origin: origin.origin, secret } : undefined
+
+  return { host, port, databaseUrl, fixtureEnabled, emailChallenge }
 }

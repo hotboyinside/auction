@@ -38,7 +38,7 @@
 
 Реализуй GET снимка по схеме AuctionSnapshot. Для первого milestone добавь dev/test seed опубликованного аукциона и отдельный dev/test способ менять версию через базу или тестовую команду без публичного write API. Отдели fixture-адаптер от таблиц торгов и обозначь его замену в RT-003.
 
-**Компоненты и предполагаемые пути** — `services/auctions/src/modules/foundation/`, `services/auctions/src/routes/snapshot.routes.ts`, `infra/postgres/fixtures/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
+**Компоненты и предполагаемые пути** — `services/auctions/src/modules/foundation/`, `services/auctions/src/routes/auction-live.routes.ts`, `infra/postgres/fixtures/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
 
 <a id="rt-001-критерии-приёмки"></a>
 

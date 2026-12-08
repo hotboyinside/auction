@@ -9,14 +9,14 @@ import type { AuctionSnapshot } from '@auction/api-client'
 import { auctionEventNames } from '@auction/api-client/sse-events'
 import { HttpProblem } from '@auction/http'
 import type { JsonSchemaToTsProvider } from '@auction/http'
-import type { SnapshotDatabase } from './snapshot.repository.js'
+import type { SnapshotRepository } from './snapshot.repository.js'
 import { readSnapshot } from './snapshot.service.js'
 import type { snapshotParams } from './snapshot.schemas.js'
 import { createSnapshotStreams } from './snapshot.streams.js'
 import type { SnapshotUpdates } from './snapshot.updates.js'
 
 export type SnapshotDependencies = {
-  pool: SnapshotDatabase
+  repository: SnapshotRepository
   snapshotUpdates: Pick<SnapshotUpdates, 'subscribe'>
 }
 
@@ -40,7 +40,7 @@ function streamUnavailable() {
 }
 
 export function createSnapshotController({
-  pool,
+  repository,
   snapshotUpdates,
 }: SnapshotDependencies) {
   const streams = createSnapshotStreams(loadSnapshot, snapshotUpdates)
@@ -49,7 +49,7 @@ export function createSnapshotController({
     let snapshot: AuctionSnapshot | undefined
 
     try {
-      snapshot = await readSnapshot(pool, auctionId)
+      snapshot = await readSnapshot(repository, auctionId)
     } catch (cause) {
       throw new HttpProblem(
         503,

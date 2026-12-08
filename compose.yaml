@@ -67,6 +67,8 @@ services:
       AUCTIONS_HOST: 0.0.0.0
       AUCTIONS_DATABASE_URL: postgres://auctions_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/auctions
       AUCTIONS_FOUNDATION_FIXTURE: 'true'
+      AUCTIONS_WEB_ORIGIN: http://127.0.0.1:${AUCTION_WEB_PORT:-8080}
+      AUCTIONS_AUTH_SECRET: ${AUCTIONS_AUTH_SECRET:-local-auction-auth-secret-development-only}
     depends_on:
       fixture: { condition: service_completed_successfully }
     healthcheck:

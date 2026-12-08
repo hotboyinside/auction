@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { buildApp as auctions } from '../../services/auctions/src/app.js'
+import { auctionLiveRoutes } from '../../services/auctions/src/routes/auction-live.routes.js'
 import { buildApp as deals } from '../../services/deals/src/app.js'
 import { auctionId, auctionPath } from '../fixture.js'
 
@@ -76,11 +77,10 @@ test('snapshot and SSE routes are absent when the foundation module is disabled'
 })
 
 test('snapshot returns an English problem for a missing auction', async (context) => {
-  const app = auctions({
-    foundation: {
-      pool: { query: async () => ({ rows: [] }) },
-      snapshotUpdates: { subscribe: () => undefined },
-    },
+  const app = auctions()
+  app.register(auctionLiveRoutes, {
+    repository: { findById: async () => undefined },
+    snapshotUpdates: { subscribe: () => undefined },
   })
 
   context.after(() => app.close())
@@ -109,24 +109,23 @@ test('snapshot routes validate input before opening an SSE subscription or readi
   let reads = 0
   let subscriptions = 0
   let releases = 0
-  const app = auctions({
-    foundation: {
-      pool: {
-        query: async () => {
-          reads += 1
-          throw new Error('internal database details')
-        },
+  const app = auctions()
+  app.register(auctionLiveRoutes, {
+    repository: {
+      findById: async () => {
+        reads += 1
+        throw new Error('internal database details')
       },
-      snapshotUpdates: {
-        subscribe: () => {
-          subscriptions += 1
+    },
+    snapshotUpdates: {
+      subscribe: () => {
+        subscriptions += 1
 
-          return () => {
-            releases += 1
+        return () => {
+          releases += 1
 
-            return true
-          }
-        },
+          return true
+        }
       },
     },
   })

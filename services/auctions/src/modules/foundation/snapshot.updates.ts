@@ -1,8 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { Client } from 'pg'
-
-const initialRetryMs = 1_000
-const maxRetryMs = 10_000
+import { postgresTimeouts, snapshotTiming } from '../../constants/timing.js'
 
 export async function listenForSnapshotUpdates(connectionString: string) {
   const listeners = new Set<{
@@ -27,7 +25,7 @@ export async function listenForSnapshotUpdates(connectionString: string) {
 
   async function reconnect(connection: Client) {
     await closeClient(connection)
-    let retryMs = initialRetryMs
+    let retryMs: number = snapshotTiming.listenerInitialRetryMs
 
     while (!stop.signal.aborted) {
       try {
@@ -36,7 +34,10 @@ export async function listenForSnapshotUpdates(connectionString: string) {
 
         return
       } catch {
-        retryMs = Math.min(retryMs * 2, maxRetryMs)
+        retryMs = Math.min(
+          retryMs * snapshotTiming.listenerRetryBackoffMultiplier,
+          snapshotTiming.listenerMaxRetryMs,
+        )
       }
     }
   }
@@ -51,8 +52,8 @@ export async function listenForSnapshotUpdates(connectionString: string) {
   async function connect() {
     const connection = new Client({
       connectionString,
-      connectionTimeoutMillis: 2500,
-      query_timeout: 2500,
+      connectionTimeoutMillis: postgresTimeouts.connectionMs,
+      query_timeout: postgresTimeouts.queryMs,
     })
 
     client = connection

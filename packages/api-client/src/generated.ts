@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Запросить код входа
-         * @description Гость или участник. Унифицированный ответ для нового и существующего email. До первого запроса браузер получает анонимную cookie при открытии страницы. Сервер проверяет Origin и привязывает challenge и ключ повтора к этому контексту. При отсутствии предварительной cookie возвращает 403. returnTo разрешён только внутри сайта.
+         * @description Гость или участник. Унифицированный ответ для нового и существующего email. До первого запроса браузер получает анонимную cookie при открытии страницы. Сервер проверяет Origin и привязывает challenge и ключ повтора к этому контексту. При отсутствии предварительной cookie возвращает 403. returnTo разрешён только внутри сайта. Если срок действующей cookie заканчивается раньше срока нового кода, сервер отвечает 403 GUEST_CONTEXT_REFRESH_REQUIRED с продлённой cookie того же гостя. Повторите запрос с тем же ключом и телом, чтобы создать запрос кода.
          *
          *     Повтор запроса. Прежний ключ возвращает тот же challenge без повторной рассылки. Новый ключ подчиняется resendAfter и лимитам.
          */
@@ -3114,8 +3114,6 @@ export interface operations {
             /** @description Письмо поставлено в очередь. */
             202: {
                 headers: {
-                    /** @description Cookie контекста привязки challenge. Повтор может её обновить, сохраняя исходную привязку. */
-                    "Set-Cookie"?: string;
                     /** @description Закрытый или меняющийся ответ. */
                     "Cache-Control"?: string;
                     [name: string]: unknown;
@@ -3125,9 +3123,19 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
+            /** @description Отсутствует действующий гостевой контекст, неверный Origin или требуется продление гостевой cookie. */
+            403: {
+                headers: {
+                    /** @description При GUEST_CONTEXT_REFRESH_REQUIRED содержит обновлённую cookie с прежним ID гостя. Запрос кода ещё не создан. */
+                    "Set-Cookie"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };

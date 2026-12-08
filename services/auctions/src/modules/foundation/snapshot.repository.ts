@@ -8,15 +8,21 @@ type FixtureRow = {
   server_now: Date
 }
 
-export type SnapshotDatabase = {
+type SnapshotDatabase = {
   query(sql: string, values: [id: string]): Promise<{ rows: FixtureRow[] }>
 }
 
-export async function findSnapshotRow(pool: SnapshotDatabase, id: string) {
-  const { rows } = await pool.query(
-    'SELECT *, clock_timestamp() AS server_now FROM foundation.auction_snapshot WHERE id = $1',
-    [id],
-  )
+export function createSnapshotRepository(pool: SnapshotDatabase) {
+  return {
+    async findById(id: string) {
+      const { rows } = await pool.query(
+        'SELECT *, clock_timestamp() AS server_now FROM foundation.auction_snapshot WHERE id = $1',
+        [id],
+      )
 
-  return rows[0]
+      return rows[0]
+    },
+  }
 }
+
+export type SnapshotRepository = ReturnType<typeof createSnapshotRepository>

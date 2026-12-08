@@ -7,9 +7,16 @@ function auctionPath(auctionId: string): ApiPath {
 }
 
 export const apiRoutes = {
+  auth: {
+    emailChallenges: `${apiBasePath}/auth/email-challenges`,
+  },
   auctions: {
     snapshot: (auctionId: string): ApiPath =>
       `${auctionPath(auctionId)}/snapshot`,
     stream: (auctionId: string): ApiPath => `${auctionPath(auctionId)}/stream`,
   },
+} as const
+
+export const internalApiRoutes = {
+  guestContext: '/internal/auth/guest-context',
 } as const

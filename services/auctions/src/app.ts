@@ -1,17 +1,47 @@
 import { createHttpApp } from '@auction/http'
 import type { HttpAppOptions } from '@auction/http'
-import type { SnapshotDependencies } from './modules/foundation/snapshot.controller.js'
-import { snapshotRoutes } from './routes/snapshot.routes.js'
+import type { readConfig } from './config.js'
+import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
+import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
+import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 
-type AuctionsAppOptions = HttpAppOptions & {
-  foundation?: SnapshotDependencies
-}
+type AuctionsAppOptions = HttpAppOptions &
+  Partial<
+    Pick<
+      ReturnType<typeof readConfig>,
+      'databaseUrl' | 'fixtureEnabled' | 'emailChallenge'
+    >
+  >
 
-export function buildApp({ foundation, ...options }: AuctionsAppOptions = {}) {
-  const app = createHttpApp('auctions', options)
+export function buildApp({
+  databaseUrl,
+  fixtureEnabled,
+  emailChallenge,
+  ...options
+}: AuctionsAppOptions = {}) {
+  const app = createHttpApp('auctions', {
+    isReady: async (): Promise<boolean> => {
+      if (!databaseUrl) {
+        return false
+      }
 
-  if (foundation) {
-    app.register(snapshotRoutes, foundation)
+      await getPostgresPool(app).query('SELECT 1')
+
+      return true
+    },
+    ...options,
+  })
+
+  if (databaseUrl) {
+    app.register(postgresPlugin, { connectionString: databaseUrl })
+  }
+
+  if (fixtureEnabled && databaseUrl) {
+    app.register(auctionLiveRoutes, { connectionString: databaseUrl })
+  }
+
+  if (emailChallenge) {
+    app.register(emailChallengeRoutes, emailChallenge)
   }
 
   return app

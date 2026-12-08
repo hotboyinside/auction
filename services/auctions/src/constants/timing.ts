@@ -1,0 +1,25 @@
+const secondsPerMinute = 60
+const secondsPerHour = 3_600
+
+export const millisecondsPerSecond = 1_000
+
+const millisecondsPerMinute = secondsPerMinute * millisecondsPerSecond
+
+export const emailChallengeTiming = {
+  guestLifetimeSeconds: 24 * secondsPerHour,
+  challengeLifetimeMs: 10 * millisecondsPerMinute,
+  resendIntervalMs: millisecondsPerMinute,
+  rateWindowMs: 15 * millisecondsPerMinute,
+} as const
+
+export const postgresTimeouts = {
+  connectionMs: 2_500,
+  queryMs: 2_500,
+} as const
+
+export const snapshotTiming = {
+  refreshIntervalMs: 10_000,
+  listenerInitialRetryMs: 1_000,
+  listenerMaxRetryMs: 10_000,
+  listenerRetryBackoffMultiplier: 2,
+} as const

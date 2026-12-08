@@ -4,11 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { AuctionSnapshot } from '@auction/api-client'
 import { auctionEventNames } from '@auction/api-client/sse-events'
 import { apiRoutes } from '../constants/apiRoutes'
-
-const freshnessTimeoutMs = 25_000
-const recoveryNoticeMs = 4_000
-const initialRetryDelayMs = 2_000
-const maxRetryDelayMs = 30_000
+import { auctionStreamTiming } from '../constants/timing'
 
 type StreamState = {
   auctionId: string
@@ -82,7 +78,7 @@ export function useAuctionStream(
     let freshnessTimer: ReturnType<typeof setTimeout> | undefined
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined
-    let retryDelayMs = initialRetryDelayMs
+    let retryDelayMs: number = auctionStreamTiming.initialRetryDelayMs
 
     function publish(update: Partial<StreamState>) {
       current = { ...current, ...update }
@@ -110,7 +106,7 @@ export function useAuctionStream(
         markStale()
         closeSource()
         connect()
-      }, freshnessTimeoutMs)
+      }, auctionStreamTiming.freshnessTimeoutMs)
     }
 
     function connect() {
@@ -135,13 +131,13 @@ export function useAuctionStream(
           status: 'synchronized',
           showRecovery: recovered || current.showRecovery,
         })
-        retryDelayMs = initialRetryDelayMs
+        retryDelayMs = auctionStreamTiming.initialRetryDelayMs
         watchFreshness()
 
         if (recovered) {
           recoveryTimer = setTimeout(
             () => publish({ showRecovery: false }),
-            recoveryNoticeMs,
+            auctionStreamTiming.recoveryNoticeMs,
           )
         }
       })
@@ -156,7 +152,10 @@ export function useAuctionStream(
         if (stream.readyState === EventSource.CLOSED) {
           closeSource()
           retryTimer = setTimeout(connect, retryDelayMs)
-          retryDelayMs = Math.min(retryDelayMs * 2, maxRetryDelayMs)
+          retryDelayMs = Math.min(
+            retryDelayMs * auctionStreamTiming.retryBackoffMultiplier,
+            auctionStreamTiming.maxRetryDelayMs,
+          )
         }
       }
     }

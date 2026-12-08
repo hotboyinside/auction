@@ -10,14 +10,20 @@ export { HttpProblem }
 export type HttpAppOptions = {
   isReady?: HealthOptions['isReady']
   logger?: FastifyServerOptions['logger']
+  trustProxy?: FastifyServerOptions['trustProxy']
 }
 
 export function createHttpApp(
   service: string,
-  { isReady = async () => false, logger = false }: HttpAppOptions = {},
+  {
+    isReady = async () => false,
+    logger = false,
+    trustProxy = false,
+  }: HttpAppOptions = {},
 ) {
   const app = Fastify({
     logger,
+    trustProxy,
     ajv: {
       customOptions: {
         coerceTypes: false,

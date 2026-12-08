@@ -2,12 +2,15 @@ import { Pool } from 'pg'
 import { buildApp } from './app.js'
 import { readConfig } from './config.js'
 
+const connectionTimeoutMs = 2_500
+const queryTimeoutMs = 2_500
+
 const config = readConfig()
 const pool = config.databaseUrl
   ? new Pool({
       connectionString: config.databaseUrl,
-      connectionTimeoutMillis: 2500,
-      query_timeout: 2500,
+      connectionTimeoutMillis: connectionTimeoutMs,
+      query_timeout: queryTimeoutMs,
     })
   : undefined
 

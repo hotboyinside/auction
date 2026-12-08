@@ -1,7 +1,6 @@
 import type { AuctionSnapshot } from '@auction/api-client'
 import type { SnapshotUpdates } from './snapshot.updates.js'
-
-const refreshIntervalMs = 10_000
+import { snapshotTiming } from '../../constants/timing.js'
 
 type SnapshotListener = {
   send: (snapshot: AuctionSnapshot) => void
@@ -90,7 +89,7 @@ export function createSnapshotStreams(
       return
     }
 
-    const timer = setInterval(refresh, refreshIntervalMs)
+    const timer = setInterval(refresh, snapshotTiming.refreshIntervalMs)
 
     return {
       subscribe(listener: SnapshotListener) {

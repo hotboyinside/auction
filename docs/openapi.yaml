@@ -42,7 +42,9 @@ paths:
         Гость или участник. Унифицированный ответ для нового и существующего email. До первого запроса браузер
         получает анонимную cookie при открытии страницы. Сервер проверяет Origin и привязывает challenge и ключ
         повтора к этому контексту. При отсутствии предварительной cookie возвращает 403. returnTo разрешён
-        только внутри сайта.
+        только внутри сайта. Если срок действующей cookie заканчивается раньше срока нового кода, сервер
+        отвечает 403 GUEST_CONTEXT_REFRESH_REQUIRED с продлённой cookie того же гостя. Повторите запрос с тем же
+        ключом и телом, чтобы создать запрос кода.
 
 
         Повтор запроса. Прежний ключ возвращает тот же challenge без повторной рассылки. Новый ключ подчиняется
@@ -63,10 +65,6 @@ paths:
         "202":
           description: Письмо поставлено в очередь.
           headers:
-            Set-Cookie:
-              description: Cookie контекста привязки challenge. Повтор может её обновить, сохраняя исходную привязку.
-              schema:
-                type: string
             Cache-Control:
               description: Закрытый или меняющийся ответ.
               schema:
@@ -79,11 +77,37 @@ paths:
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: Отсутствует действующий гостевой контекст, неверный Origin или требуется продление гостевой cookie.
+          headers:
+            Set-Cookie:
+              description: При GUEST_CONTEXT_REFRESH_REQUIRED содержит обновлённую cookie с прежним ID гостя. Запрос кода ещё не создан.
+              schema:
+                type: string
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                missingContext:
+                  value:
+                    type: urn:auction:problem:forbidden
+                    title: A valid browser context and origin are required
+                    status: 403
+                    code: FORBIDDEN
+                    detail: A valid browser context and origin are required
+                    requestId: req-example
+                refreshContext:
+                  value:
+                    type: urn:auction:problem:guest_context_refresh_required
+                    title: Retry with the refreshed guest cookie
+                    status: 403
+                    code: GUEST_CONTEXT_REFRESH_REQUIRED
+                    detail: Retry with the refreshed guest cookie
+                    requestId: req-example
         "409":
           $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
         "429":
           $ref: "#/components/responses/RateLimited"
         "503":
