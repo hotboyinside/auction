@@ -36,12 +36,12 @@ export function createSnapshotStreams(
 
     async function finishRead(
       snapshotRead: Promise<AuctionSnapshot>,
-      broadcast: boolean,
+      shouldBroadcast: boolean,
     ) {
       try {
         const snapshot = await snapshotRead
 
-        if (broadcast) {
+        if (shouldBroadcast) {
           for (const listener of listeners) {
             listener.send(snapshot)
           }
@@ -57,11 +57,11 @@ export function createSnapshotStreams(
       }
     }
 
-    function read(broadcast: boolean) {
+    function read(shouldBroadcast: boolean) {
       queued = false
       const snapshotRead = loadSnapshot(auctionId)
       reading = snapshotRead
-      void finishRead(snapshotRead, broadcast)
+      void finishRead(snapshotRead, shouldBroadcast)
 
       return snapshotRead
     }

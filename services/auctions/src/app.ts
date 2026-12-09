@@ -4,6 +4,7 @@ import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
+import { sessionRoutes } from './routes/session.routes.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
@@ -42,6 +43,7 @@ export function buildApp({
 
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
+    app.register(sessionRoutes, emailChallenge)
   }
 
   return app

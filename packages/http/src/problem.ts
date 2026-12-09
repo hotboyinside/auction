@@ -1,9 +1,13 @@
+import {
+  apiErrorCodes,
+  type ApiErrorCode,
+} from '@auction/api-client/error-codes'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
 export class HttpProblem extends Error {
   constructor(
     readonly statusCode: number,
-    readonly code: string,
+    readonly code: ApiErrorCode,
     title: string,
     options?: ErrorOptions,
   ) {
@@ -35,7 +39,7 @@ export function installProblemHandlers(app: FastifyInstance) {
     sendProblem(
       request,
       reply,
-      new HttpProblem(404, 'NOT_FOUND', 'Route not found'),
+      new HttpProblem(404, apiErrorCodes.notFound, 'Route not found'),
     ),
   )
 
@@ -61,7 +65,7 @@ export function installProblemHandlers(app: FastifyInstance) {
           reply,
           new HttpProblem(
             statusCode,
-            'INVALID_REQUEST',
+            apiErrorCodes.invalidRequest,
             'Request does not match the schema',
           ),
         )
@@ -76,7 +80,11 @@ export function installProblemHandlers(app: FastifyInstance) {
     return sendProblem(
       request,
       reply,
-      new HttpProblem(500, 'INTERNAL_ERROR', 'Internal server error'),
+      new HttpProblem(
+        500,
+        apiErrorCodes.internalError,
+        'Internal server error',
+      ),
     )
   })
 }

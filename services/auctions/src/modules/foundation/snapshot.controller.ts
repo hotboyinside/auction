@@ -1,3 +1,4 @@
+import { apiErrorCodes } from '@auction/api-client/error-codes'
 import type {
   FastifyReply,
   FastifyRequest,
@@ -34,7 +35,7 @@ type SnapshotRequest = Pick<
 function streamUnavailable() {
   return new HttpProblem(
     503,
-    'SERVICE_UNAVAILABLE',
+    apiErrorCodes.serviceUnavailable,
     'Auction stream is temporarily unavailable',
   )
 }
@@ -53,14 +54,14 @@ export function createSnapshotController({
     } catch (cause) {
       throw new HttpProblem(
         503,
-        'SERVICE_UNAVAILABLE',
+        apiErrorCodes.serviceUnavailable,
         'Auction snapshot is temporarily unavailable',
         { cause },
       )
     }
 
     if (!snapshot) {
-      throw new HttpProblem(404, 'NOT_FOUND', 'Auction not found')
+      throw new HttpProblem(404, apiErrorCodes.notFound, 'Auction not found')
     }
 
     return snapshot

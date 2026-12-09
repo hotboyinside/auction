@@ -15,7 +15,7 @@ export function FoundationSnapshot({
   auctionId: string
   initial?: AuctionSnapshot
 }) {
-  const { snapshot, status, showRecovery } = useAuctionStream(
+  const { snapshot, status, shouldShowRecovery } = useAuctionStream(
     auctionId,
     initial,
   )
@@ -40,7 +40,7 @@ export function FoundationSnapshot({
             Связь с аукционом прервалась. Цена и таймер могут быть неактуальны.
           </p>
         )}
-        {showRecovery && (
+        {shouldShowRecovery && (
           <p className="auction-notice__message auction-notice__message--success">
             Связь восстановлена
           </p>

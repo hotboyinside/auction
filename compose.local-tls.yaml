@@ -1,0 +1,9 @@
+services:
+  auctions:
+    environment:
+      AUCTIONS_WEB_ORIGIN: https://127.0.0.1:${AUCTION_WEB_TLS_PORT:-8443}
+  nginx:
+    ports:
+      - '127.0.0.1:${AUCTION_WEB_TLS_PORT:-8443}:8443'
+    volumes:
+      - ${AUCTION_LOCAL_TLS_DIR:?Set AUCTION_LOCAL_TLS_DIR}:/etc/nginx/auction-local-tls:ro

@@ -130,9 +130,11 @@ paths:
         проверенный Origin. Для редактора используется отдельный вход.
 
 
-        Повтор запроса. Точный повтор с тем же кодом из исходного браузера возвращает прежнюю действующую сессию
-        в срок жизни challenge. Отозванная или истёкшая сессия не восстанавливается. Ошибочный код учитывается в
-        лимите.
+        Повтор запроса. Пока код действителен и лимит неверных попыток не исчерпан, точный повтор с тем же кодом
+        из исходного браузера возвращает прежнюю действующую сессию. После пяти неверных попыток любой запрос
+        подтверждения до истечения кода, включая повтор с правильным кодом, возвращает 429 с Retry-After.
+        Истёкший код возвращает 410. При доступной проверке правильного кода отозванная или истёкшая сессия
+        также возвращает 410.
       security: []
       requestBody:
         required: true
@@ -144,17 +146,17 @@ paths:
               code: "482915"
       responses:
         "200":
-          description: Сессия подтверждена; кабинет продавца доступен после отдельной подачи профиля.
+          description: Сессия подтверждена. Кабинет продавца доступен после отдельной подачи профиля.
           headers:
             Set-Cookie:
-              description: Непрозрачная cookie __Host-auction-session с HttpOnly, Secure, SameSite=Lax и Path=/, без Domain.
+              description: >-
+                Новая сессия устанавливает cookie доступа и обновления отдельными полями Set-Cookie.
+                Точный повтор выдаёт действующие cookie прежней сессии. Для сессии, созданной до миграции,
+                возвращается прежняя cookie доступа с исходным сроком, а refresh cookie очищается.
               schema:
                 type: string
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
           content:
             application/json:
               schema:
@@ -180,7 +182,9 @@ paths:
       summary: Получить текущую сессию
       operationId: getSession
       description: |-
-        Авторизованный участник. Возвращает роли и CSRF-токен, редактору доступно после входа с MFA.
+        Участник с действующей cookie доступа. Возвращает роли и CSRF-токен. При истечении доступа возвращает
+        401 SESSION_REQUIRED. Cookie обновления принимают POST и DELETE на этом пути.
+        Редактору чтение доступно после отдельного входа с MFA.
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
       responses:
@@ -188,22 +192,55 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Session"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      tags:
+        - Auth
+      summary: Обновить доступ действующей сессии
+      operationId: refreshSession
+      description: |-
+        Браузер отправляет cookie обновления и точный Origin приложения. Сессия сохраняет исходный абсолютный
+        срок в семь суток с момента входа. Cookie доступа действует до 15 минут в пределах этого срока.
+        CSRF-токен сохраняется для той же сессии. В ответе returnTo равен null.
+
+        Повтор запроса. При параллельных запросах и повторе в течение 30 секунд после ротации сервер
+        возвращает ту же выпущенную пару cookie. После окна повтора предъявление известной уже использованной
+        cookie обновления отзывает сессию. Отсутствующая, недействительная и истёкшая cookie или отозванная
+        сессия дают 401 SESSION_REQUIRED. Ответ 401 не изменяет cookie браузера.
+      security:
+        - refreshCookie: []
+      responses:
+        "200":
+          description: Доступ обновлён для той же сессии.
+          headers:
+            Set-Cookie:
+              description: Два отдельных поля Set-Cookie для __Host-auction-session и __Secure-auction-refresh.
+              schema:
+                type: string
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                userId: 50000000-0000-4000-8000-000000000001
+                roles:
+                  - buyer
+                csrfToken: csrf-example
+                returnTo: null
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/SessionOriginForbidden"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     delete:
@@ -212,12 +249,14 @@ paths:
       summary: Завершить текущую сессию
       operationId: endSession
       description: |-
-        Текущий участник. Отзывает сессию и очищает cookie. При действующей сессии проверяется CSRF.
+        Отзывает действующую сессию по cookie доступа или обновления и очищает обе cookie.
+        Для действующей сессии проверяются точный Origin приложения и CSRF-токен.
 
         Повтор запроса. Повтор при уже закрытой сессии возвращает 204.
       security:
         - {}
         - sessionCookie: []
+        - refreshCookie: []
       parameters:
         - name: X-CSRF-Token
           in: header
@@ -232,15 +271,15 @@ paths:
           description: Сессия отсутствует.
           headers:
             Set-Cookie:
-              description: Непрозрачная cookie __Host-auction-session с HttpOnly, Secure, SameSite=Lax и Path=/, без Domain.
+              description: Два отдельных поля Set-Cookie очищают __Host-auction-session и __Secure-auction-refresh по исходным путям.
               schema:
                 type: string
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /auctions:
@@ -4925,8 +4964,17 @@ components:
       type: apiKey
       in: cookie
       name: __Host-auction-session
-      description: Непрозрачная серверная сессия. Редактор входит через приглашение команды и MFA. Сервер проверяет
-        роль и право на ресурс.
+      description: >-
+        Непрозрачная cookie доступа. HttpOnly, Secure, SameSite=Lax, Path=/, без Domain. Для новых сессий
+        действует до 15 минут. Сессии до миграции сохраняют исходный срок. Сервер проверяет роль и право на ресурс.
+        Редактор входит через приглашение команды и MFA.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-auction-refresh
+      description: >-
+        Непрозрачная cookie обновления. HttpOnly, Secure, SameSite=Lax, Path=/api/v1/me/session, без Domain.
+        Доступна для обновления и завершения сессии. Абсолютный срок сессии составляет семь суток от входа.
   parameters:
     Cursor:
       name: cursor
@@ -4980,6 +5028,19 @@ components:
         const: private, no-store
       example: private, no-store
   responses:
+    SessionOriginForbidden:
+      description: Origin отсутствует или не совпадает с origin приложения.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: urn:auction:problem:forbidden
+            title: Forbidden
+            status: 403
+            code: FORBIDDEN
+            detail: A valid origin is required.
+            requestId: req-example
     InvalidRequest:
       description: Запрос не соответствует схеме.
       content:

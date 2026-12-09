@@ -1,0 +1,15 @@
+export const apiErrorCodes = {
+  challengeExpired: 'CHALLENGE_EXPIRED',
+  forbidden: 'FORBIDDEN',
+  guestContextRefreshRequired: 'GUEST_CONTEXT_REFRESH_REQUIRED',
+  internalError: 'INTERNAL_ERROR',
+  invalidRequest: 'INVALID_REQUEST',
+  notFound: 'NOT_FOUND',
+  rateLimited: 'RATE_LIMITED',
+  serviceUnavailable: 'SERVICE_UNAVAILABLE',
+  sessionRequired: 'SESSION_REQUIRED',
+  stateConflict: 'STATE_CONFLICT',
+  validationFailed: 'VALIDATION_FAILED',
+} as const
+
+export type ApiErrorCode = (typeof apiErrorCodes)[keyof typeof apiErrorCodes]

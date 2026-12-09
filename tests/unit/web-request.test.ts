@@ -163,3 +163,189 @@ test('web request distinguishes network failure, cancellation and timeout', asyn
     kind: 'timeout',
   })
 })
+
+test('protected browser requests share refresh and retry with the original command', async (context) => {
+  const sessionRequired = () =>
+    Response.json({ code: 'SESSION_REQUIRED' }, { status: 401 })
+
+  let completeRefresh: (() => void) | undefined
+  const refreshResponse = new Promise<void>((resolve) => {
+    completeRefresh = resolve
+  })
+
+  let rejected = 0
+
+  const calls = context.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === apiRoutes.auth.session && init?.method === 'POST') {
+      await refreshResponse
+
+      return Response.json({ userId: 'buyer' })
+    }
+
+    rejected++
+
+    if (rejected <= 2) {
+      return sessionRequired()
+    }
+
+    return Response.json({ accepted: true })
+  })
+
+  const body = { amount: 3000 }
+  const command = request('/api/v1/bids/sample', {
+    method: 'PUT',
+    body,
+    requiresSession: true,
+    headers: { 'Idempotency-Key': 'bid-request-1' },
+  })
+
+  const reading = request(apiRoutes.auth.session)
+  body.amount = 5000
+  setImmediate(() => completeRefresh?.())
+
+  assert.deepEqual(await Promise.all([command, reading]), [
+    { accepted: true },
+    { accepted: true },
+  ])
+  const refreshCalls = calls.mock.calls.filter(
+    ({ arguments: [url, init] }) =>
+      url === apiRoutes.auth.session && init?.method === 'POST',
+  )
+
+  const commandCalls = calls.mock.calls.filter(
+    ({ arguments: [url] }) => url === '/api/v1/bids/sample',
+  )
+
+  assert.equal(refreshCalls.length, 1)
+  assert.equal(commandCalls.length, 2)
+
+  for (const {
+    arguments: [, init],
+  } of commandCalls) {
+    assert.equal(init?.body, '{"amount":3000}')
+    assert.equal(
+      new Headers(init?.headers).get('Idempotency-Key'),
+      'bid-request-1',
+    )
+  }
+})
+
+test('refresh and retry still run after the first request exhausts its timeout', async (context) => {
+  const timers: AbortController[] = []
+  const timeout = context.mock.method(AbortSignal, 'timeout', () => {
+    const timer = new AbortController()
+    timers.push(timer)
+
+    return timer.signal
+  })
+
+  const calls = context.mock.method(globalThis, 'fetch', async (_url, init) => {
+    if (init?.method === 'POST') {
+      timers[0]?.abort(new DOMException('Timed out', 'TimeoutError'))
+
+      return Response.json({ userId: 'buyer' })
+    }
+
+    if (init?.signal === timers[0]?.signal) {
+      return Response.json({ code: 'SESSION_REQUIRED' }, { status: 401 })
+    }
+
+    init?.signal?.throwIfAborted()
+
+    return Response.json({ userId: 'buyer' })
+  })
+
+  assert.deepEqual(await request(apiRoutes.auth.session, { method: 'get' }), {
+    userId: 'buyer',
+  })
+  assert.equal(timers[0]?.signal.aborted, true)
+  assert.deepEqual(
+    timeout.mock.calls.map(({ arguments: args }) => args),
+    [[2500], [2500], [2500]],
+  )
+  assert.deepEqual(
+    calls.mock.calls.map(({ arguments: [, init] }) => init?.signal),
+    timers.map(({ signal }) => signal),
+  )
+  assert.deepEqual(
+    calls.mock.calls.map(({ arguments: [, init] }) => init?.method),
+    ['get', 'POST', 'get'],
+  )
+})
+
+test('only session-required protected browser responses trigger recovery and retry at most once', async (context) => {
+  const sessionRequired = () =>
+    Response.json({ code: 'SESSION_REQUIRED' }, { status: 401 })
+
+  const calls = context.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === apiRoutes.auth.session && init?.method === 'POST') {
+      return Response.json({ userId: 'buyer' })
+    }
+
+    return sessionRequired()
+  })
+
+  const serverRequest = createRequest(
+    (path) => new URL(path, 'http://auctions:3001'),
+  )
+
+  await assert.rejects(request(path), { status: 401, code: 'SESSION_REQUIRED' })
+  await assert.rejects(serverRequest(apiRoutes.auth.session), { status: 401 })
+  await assert.rejects(request(apiRoutes.auth.session), { status: 401 })
+
+  assert.deepEqual(
+    calls.mock.calls.map(({ arguments: [url, init] }) => [
+      String(url),
+      init?.method,
+    ]),
+    [
+      [path, undefined],
+      ['http://auctions:3001' + apiRoutes.auth.session, undefined],
+      [apiRoutes.auth.session, undefined],
+      [apiRoutes.auth.session, 'POST'],
+      [apiRoutes.auth.session, undefined],
+    ],
+  )
+})
+
+test('cancelled requests do not retry and a failed refresh reports the session error', async (context) => {
+  const cancelled = new AbortController()
+  let refreshStarted: (() => void) | undefined
+  let finishRefresh: ((response: Response) => void) | undefined
+  const refreshing = new Promise<void>((resolve) => {
+    refreshStarted = resolve
+  })
+
+  const refreshResponse = new Promise<Response>((resolve) => {
+    finishRefresh = resolve
+  })
+
+  const calls = context.mock.method(globalThis, 'fetch', async (_url, init) => {
+    if (init?.method === 'POST') {
+      refreshStarted?.()
+
+      return refreshResponse
+    }
+
+    return Response.json({ code: 'SESSION_REQUIRED' }, { status: 401 })
+  })
+
+  const first = request(apiRoutes.auth.session, { signal: cancelled.signal })
+  const second = request(apiRoutes.auth.session)
+  const firstFailure = assert.rejects(first, {
+    name: 'RequestError',
+    kind: 'aborted',
+  })
+
+  const secondFailure = assert.rejects(second, {
+    status: 401,
+    code: 'SESSION_REQUIRED',
+  })
+
+  await refreshing
+  cancelled.abort()
+  await firstFailure
+  finishRefresh?.(Response.json({ code: 'SESSION_REQUIRED' }, { status: 401 }))
+  await secondFailure
+  assert.equal(calls.mock.callCount(), 3)
+})

@@ -232,6 +232,9 @@ importers:
 
   packages/http:
     dependencies:
+      '@auction/api-client':
+        specifier: workspace:*
+        version: link:../api-client
       '@fastify/type-provider-json-schema-to-ts':
         specifier: ^5.0.0
         version: 5.0.1

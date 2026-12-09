@@ -1,18 +1,14 @@
-import {
-  createCipheriv,
-  createHmac,
-  randomBytes,
-  randomInt,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto'
+import { createCipheriv, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import {
   emailChallengeTiming,
   millisecondsPerSecond,
 } from '../../../constants/timing.js'
 
-const guestCookieName = 'auction-guest'
-const guestTokenPattern = /^([a-f0-9-]{36})\.(\d{10})\.([A-Za-z0-9_-]{43})$/
+import { emailCodeDigest, hmac } from '../utils/credentials.js'
+import {
+  createGuestContext,
+  guestContextNeedsRefresh,
+} from '../guest-context.js'
 
 type Challenge = {
   id: string
@@ -53,14 +49,6 @@ export type EmailChallengeStore = {
   ) => Promise<T>
 }
 
-function guestContextNeedsRefresh(expiresAtMs: number, nowMs: number) {
-  return expiresAtMs < nowMs + emailChallengeTiming.challengeLifetimeMs
-}
-
-function hmac(secret: string, value: string) {
-  return createHmac('sha256', secret).update(value).digest()
-}
-
 export function createEmailChallengeService(
   store: EmailChallengeStore,
   { origin, secret }: { origin: string; secret: string },
@@ -81,77 +69,8 @@ export function createEmailChallengeService(
     )
   }
 
-  function guestFromCookie(cookie: string | undefined) {
-    const values = cookie
-      ?.split(';')
-      .map((pair) => pair.trim())
-      .filter((pair) => pair.startsWith(guestCookieName + '='))
-
-    const [guestCookie] = values ?? []
-
-    if (!guestCookie || values?.length !== 1) {
-      return undefined
-    }
-
-    const match = guestTokenPattern.exec(
-      guestCookie.slice(guestCookieName.length + 1),
-    )
-
-    if (!match) {
-      return undefined
-    }
-
-    const [, id, expiresAt, signature] = match
-
-    if (!id || !expiresAt || !signature) {
-      return undefined
-    }
-
-    const expiresAtMs = Number(expiresAt) * millisecondsPerSecond
-    const expected = hmac(secret, 'guest:' + id + '.' + expiresAt)
-
-    if (
-      expiresAtMs <= Date.now() ||
-      !timingSafeEqual(expected, Buffer.from(signature, 'base64url'))
-    ) {
-      return undefined
-    }
-
-    return { id, expiresAtMs }
-  }
-
-  function newGuestCookie(id: string = randomUUID()) {
-    const expiresAt =
-      Math.floor(Date.now() / millisecondsPerSecond) +
-      emailChallengeTiming.guestLifetimeSeconds
-
-    const token = id + '.' + expiresAt
-    const signature = hmac(secret, 'guest:' + token).toString('base64url')
-    const secure = origin.startsWith('https:') ? '; Secure' : ''
-
-    return (
-      guestCookieName +
-      '=' +
-      token +
-      '.' +
-      signature +
-      '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' +
-      emailChallengeTiming.guestLifetimeSeconds +
-      secure
-    )
-  }
-
   return {
-    guestFromCookie,
-    newGuestCookie,
-    cookieForPage(cookie: string | undefined) {
-      const guest = guestFromCookie(cookie)
-
-      if (!guest || guestContextNeedsRefresh(guest.expiresAtMs, Date.now())) {
-        return newGuestCookie(guest?.id)
-      }
-    },
-    isAllowedOrigin: (value: string | undefined) => value === origin,
+    ...createGuestContext({ origin, secret }),
     async requestChallenge(
       input: Omit<ChallengeInput, 'clientScope'> & {
         clientIp: string
@@ -221,10 +140,7 @@ export function createEmailChallengeService(
           }
 
           const code = String(randomInt(1_000_000)).padStart(6, '0')
-          const codeDigest = hmac(
-            secret,
-            'email-otp:' + challenge.id + ':' + code,
-          ).toString('hex')
+          const codeDigest = emailCodeDigest(secret, challenge.id, code)
 
           await transaction.insert(challenge, now, codeDigest)
           await transaction.enqueue(

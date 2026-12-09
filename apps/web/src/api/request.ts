@@ -1,8 +1,10 @@
-import type { ApiPath } from '../constants/apiRoutes'
+import { apiErrorCodes } from '@auction/api-client/error-codes'
+import { apiRoutes, type ApiPath } from '../constants/apiRoutes'
 import { httpTimeouts } from '../constants/timing'
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
+  requiresSession?: boolean
 }
 
 type RequestFailure = 'network' | 'timeout' | 'aborted' | 'invalid_response'
@@ -63,10 +65,75 @@ function transportError(error: unknown, signal: AbortSignal) {
   return new RequestError(isTimeout ? 'timeout' : 'aborted', error)
 }
 
-export function createRequest(resolveUrl: (path: ApiPath) => ApiPath | URL) {
+async function send<T>(
+  url: ApiPath | URL,
+  options: RequestInit,
+): Promise<T | undefined> {
+  const signal = options.signal ?? AbortSignal.timeout(httpTimeouts.requestMs)
+  let response: Response
+
+  try {
+    response = await fetch(url, { ...options, signal })
+  } catch (error) {
+    throw transportError(error, signal)
+  }
+
+  if (response.status === 204) {
+    return undefined
+  }
+
+  let data: unknown
+
+  try {
+    data = await response.json()
+  } catch (error) {
+    if (signal.aborted) {
+      throw transportError(error, signal)
+    }
+
+    if (response.ok) {
+      throw new RequestError('invalid_response', error)
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, data)
+  }
+
+  return data as T
+}
+
+async function waitForRefresh(refresh: Promise<void>, signal: AbortSignal) {
+  let onAbort: (() => void) | undefined
+
+  try {
+    const cancellation = new Promise<never>((_, reject) => {
+      onAbort = () => reject(transportError(signal.reason, signal))
+      signal.addEventListener('abort', onAbort, { once: true })
+
+      if (signal.aborted) {
+        onAbort()
+      }
+    })
+
+    await Promise.race([refresh, cancellation])
+  } finally {
+    if (onAbort) {
+      signal.removeEventListener('abort', onAbort)
+    }
+  }
+}
+
+export function createRequest(
+  resolveUrl: (path: ApiPath) => ApiPath | URL,
+  refreshSession?: () => Promise<void>,
+) {
+  let refresh: Promise<void> | undefined
+  let sessionVersion = 0
+
   return async function request<T = unknown>(
     path: ApiPath,
-    { body, ...options }: RequestOptions = {},
+    { body, requiresSession, ...options }: RequestOptions = {},
   ): Promise<T | undefined> {
     const url = resolveUrl(path)
     const headers = new Headers(options.headers)
@@ -81,44 +148,58 @@ export function createRequest(resolveUrl: (path: ApiPath) => ApiPath | URL) {
       headers.set('Content-Type', 'application/json')
     }
 
-    const signal = options.signal ?? AbortSignal.timeout(httpTimeouts.requestMs)
-    let response: Response
+    const { signal } = options
+    const init = { ...options, body: payload, headers }
+    const versionAtSend = sessionVersion
+    const isSessionReadRequest =
+      path === apiRoutes.auth.session &&
+      (!options.method || options.method.toUpperCase() === 'GET')
 
     try {
-      response = await fetch(url, {
-        ...options,
-        body: payload,
-        headers,
-        signal,
-      })
+      return await send<T>(url, init)
     } catch (error) {
-      throw transportError(error, signal)
-    }
-
-    if (response.status === 204) {
-      return undefined
-    }
-
-    let data: unknown
-
-    try {
-      data = await response.json()
-    } catch (error) {
-      if (signal.aborted) {
-        throw transportError(error, signal)
-      }
-
-      if (response.ok) {
-        throw new RequestError('invalid_response', error)
+      if (
+        !refreshSession ||
+        !(requiresSession ?? isSessionReadRequest) ||
+        (path === apiRoutes.auth.session && !isSessionReadRequest) ||
+        options.credentials === 'omit' ||
+        !(error instanceof ApiError) ||
+        error.status !== 401 ||
+        error.code !== apiErrorCodes.sessionRequired
+      ) {
+        throw error
       }
     }
 
-    if (!response.ok) {
-      throw new ApiError(response.status, data)
+    if (signal?.aborted) {
+      throw transportError(signal.reason, signal)
     }
 
-    return data as T
+    if (versionAtSend === sessionVersion) {
+      refresh ??= refreshSession()
+        .then(() => {
+          sessionVersion++
+        })
+        .finally(() => {
+          refresh = undefined
+        })
+
+      await (signal ? waitForRefresh(refresh, signal) : refresh)
+    }
+
+    if (signal?.aborted) {
+      throw transportError(signal.reason, signal)
+    }
+
+    return send<T>(url, init)
   }
 }
 
-export const request = createRequest((path) => path)
+export const request = createRequest(
+  (path) => path,
+  async () => {
+    await send(apiRoutes.auth.session, {
+      method: 'POST',
+    })
+  },
+)

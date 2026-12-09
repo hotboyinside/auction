@@ -43,7 +43,35 @@ docker compose down
 
 Открытие витрины по адресу `http://127.0.0.1:8080` выдаёт подписанную cookie браузера. Запрос кода требует эту cookie, точный публичный `Origin` и UUID в `Idempotency-Key`. Compose берёт origin из `AUCTION_WEB_PORT` и использует локальный секрет по умолчанию. За пределами локального профиля задайте `AUCTIONS_WEB_ORIGIN` и случайный `AUCTIONS_AUTH_SECRET` из хранилища секретов. В режиме production origin должен использовать HTTPS. HTTP-сервис располагается за доверенным прокси, который заменяет `X-Forwarded-For` адресом клиента.
 
-Сейчас запрос кода записывает challenge и зашифрованное задание в PostgreSQL. Отправка письма подключается в BACK-011, подтверждение кода — в BACK-013. Локальные параметры составляют 10 минут для кода, 60 секунд до повторного запроса на тот же email и лимиты за 15 минут на гостя, email и IP. [BACK-002](../tasks/backend.md#back-002) · [Интеграционный тест](../../tests/integration/guest-bootstrap.test.ts)
+### Проверка сессии по HTTPS
+
+Для браузерной проверки входа используйте отдельный проект Compose и свободные порты. Локальный сертификат действителен сутки и хранится во временной папке. Тест браузера принимает этот сертификат только в своём контексте.
+
+~~~sh
+export COMPOSE_PROJECT_NAME=auction-auth-local AUCTION_WEB_PORT=18088 AUCTION_WEB_TLS_PORT=18443
+export AUCTION_LOCAL_TLS_DIR="$(mktemp -d /tmp/auction-local-tls.XXXXXX)"
+export COMPOSE_FILE=compose.yaml:compose.local-tls.yaml
+export AUCTION_TEST_ORIGIN="https://127.0.0.1:$AUCTION_WEB_TLS_PORT"
+export AUCTION_TEST_TLS_ORIGIN="$AUCTION_TEST_ORIGIN"
+export NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_TLS_DIR/cert.pem"
+
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+  -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
+  -keyout "$AUCTION_LOCAL_TLS_DIR/key.pem" -out "$AUCTION_LOCAL_TLS_DIR/cert.pem"
+cat > "$AUCTION_LOCAL_TLS_DIR/listen.conf" <<'EOF'
+listen 8443 ssl;
+ssl_certificate /etc/nginx/auction-local-tls/cert.pem;
+ssl_certificate_key /etc/nginx/auction-local-tls/key.pem;
+EOF
+
+docker compose up --build --wait nginx
+pnpm test:integration
+AUCTION_TEST_ORIGIN="http://127.0.0.1:$AUCTION_WEB_PORT" pnpm test:e2e
+~~~
+
+Проверки достают код из локального тестового outbox до появления почтового воркера. Браузерный сценарий при заданном `AUCTION_TEST_TLS_ORIGIN` проверяет выдачу обеих cookie, обновление после удаления cookie доступа и выход с одной refresh cookie. GitHub Actions запускает этот сценарий на локальном HTTPS. Сетевой клиент браузера автоматически обновляет сессию для `GET /api/v1/me/session`. Для других защищённых операций передавайте `requiresSession: true` в параметрах `request`.
+
+Сейчас запрос кода записывает challenge и зашифрованное задание в PostgreSQL. Отправка письма подключается в BACK-011. Локальные параметры составляют 10 минут для кода, 60 секунд до повторного запроса на тот же email и лимиты за 15 минут на гостя, email и IP. [BACK-002](../tasks/backend.md#back-002) · [Интеграционный тест](../../tests/integration/guest-bootstrap.test.ts)
 
 ## RabbitMQ для асинхронных задач
 

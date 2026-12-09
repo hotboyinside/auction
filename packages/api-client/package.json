@@ -4,6 +4,10 @@
   "type": "module",
   "exports": {
     ".": "./src/types.ts",
+    "./error-codes": {
+      "types": "./src/error-codes.ts",
+      "default": "./dist/error-codes.js"
+    },
     "./sse-events": {
       "types": "./src/sse-events.ts",
       "default": "./dist/sse-events.js"

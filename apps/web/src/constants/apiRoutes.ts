@@ -9,6 +9,7 @@ function auctionPath(auctionId: string): ApiPath {
 export const apiRoutes = {
   auth: {
     emailChallenges: `${apiBasePath}/auth/email-challenges`,
+    session: `${apiBasePath}/me/session`,
   },
   auctions: {
     snapshot: (auctionId: string): ApiPath =>

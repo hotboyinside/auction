@@ -1,3 +1,4 @@
+import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem } from '@auction/http'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
@@ -38,7 +39,7 @@ export function createEmailChallengeController(
       if (!guest || !service.isAllowedOrigin(request.headers.origin)) {
         throw new HttpProblem(
           403,
-          'FORBIDDEN',
+          apiErrorCodes.forbidden,
           'A valid browser context and origin are required',
         )
       }
@@ -55,7 +56,7 @@ export function createEmailChallengeController(
         .catch(() => {
           throw new HttpProblem(
             503,
-            'SERVICE_UNAVAILABLE',
+            apiErrorCodes.serviceUnavailable,
             'Email challenge is temporarily unavailable',
           )
         })
@@ -64,7 +65,7 @@ export function createEmailChallengeController(
         reply.header('Set-Cookie', service.newGuestCookie(guest.id))
         throw new HttpProblem(
           403,
-          'GUEST_CONTEXT_REFRESH_REQUIRED',
+          apiErrorCodes.guestContextRefreshRequired,
           'Retry with the refreshed guest cookie',
         )
       }
@@ -72,7 +73,7 @@ export function createEmailChallengeController(
       if (result.kind === 'conflict') {
         throw new HttpProblem(
           409,
-          'STATE_CONFLICT',
+          apiErrorCodes.stateConflict,
           'Idempotency key already used with different data',
         )
       }
@@ -81,7 +82,7 @@ export function createEmailChallengeController(
         reply.header('Retry-After', result.retryAfter)
         throw new HttpProblem(
           429,
-          'RATE_LIMITED',
+          apiErrorCodes.rateLimited,
           'Too many email challenge requests',
         )
       }

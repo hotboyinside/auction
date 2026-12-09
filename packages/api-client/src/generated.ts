@@ -41,7 +41,7 @@ export interface paths {
          * Подтвердить код и войти
          * @description Гость или участник. Для покупателя и продавца. Необходимы предварительная cookie того же браузера и проверенный Origin. Для редактора используется отдельный вход.
          *
-         *     Повтор запроса. Точный повтор с тем же кодом из исходного браузера возвращает прежнюю действующую сессию в срок жизни challenge. Отозванная или истёкшая сессия не восстанавливается. Ошибочный код учитывается в лимите.
+         *     Повтор запроса. Пока код действителен и лимит неверных попыток не исчерпан, точный повтор с тем же кодом из исходного браузера возвращает прежнюю действующую сессию. После пяти неверных попыток любой запрос подтверждения до истечения кода, включая повтор с правильным кодом, возвращает 429 с Retry-After. Истёкший код возвращает 410. При доступной проверке правильного кода отозванная или истёкшая сессия также возвращает 410.
          */
         put: operations["verifyEmailChallenge"];
         post?: never;
@@ -60,16 +60,30 @@ export interface paths {
         };
         /**
          * Получить текущую сессию
-         * @description Авторизованный участник. Возвращает роли и CSRF-токен, редактору доступно после входа с MFA.
+         * @description Участник с действующей cookie доступа. Возвращает роли и CSRF-токен. При истечении доступа возвращает
+         *     401 SESSION_REQUIRED. Cookie обновления принимают POST и DELETE на этом пути.
+         *     Редактору чтение доступно после отдельного входа с MFA.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
         get: operations["getSession"];
         put?: never;
-        post?: never;
+        /**
+         * Обновить доступ действующей сессии
+         * @description Браузер отправляет cookie обновления и точный Origin приложения. Сессия сохраняет исходный абсолютный
+         *     срок в семь суток с момента входа. Cookie доступа действует до 15 минут в пределах этого срока.
+         *     CSRF-токен сохраняется для той же сессии. В ответе returnTo равен null.
+         *
+         *     Повтор запроса. При параллельных запросах и повторе в течение 30 секунд после ротации сервер
+         *     возвращает ту же выпущенную пару cookie. После окна повтора предъявление известной уже использованной
+         *     cookie обновления отзывает сессию. Отсутствующая, недействительная и истёкшая cookie или отозванная
+         *     сессия дают 401 SESSION_REQUIRED. Ответ 401 не изменяет cookie браузера.
+         */
+        post: operations["refreshSession"];
         /**
          * Завершить текущую сессию
-         * @description Текущий участник. Отзывает сессию и очищает cookie. При действующей сессии проверяется CSRF.
+         * @description Отзывает действующую сессию по cookie доступа или обновления и очищает обе cookie.
+         *     Для действующей сессии проверяются точный Origin приложения и CSRF-токен.
          *
          *     Повтор запроса. Повтор при уже закрытой сессии возвращает 204.
          */
@@ -2727,6 +2741,25 @@ export interface components {
         };
     };
     responses: {
+        /** @description Origin отсутствует или не совпадает с origin приложения. */
+        SessionOriginForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:forbidden",
+                 *       "title": "Forbidden",
+                 *       "status": 403,
+                 *       "code": "FORBIDDEN",
+                 *       "detail": "A valid origin is required.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Запрос не соответствует схеме. */
         InvalidRequest: {
             headers: {
@@ -3161,13 +3194,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Сессия подтверждена; кабинет продавца доступен после отдельной подачи профиля. */
+            /** @description Сессия подтверждена. Кабинет продавца доступен после отдельной подачи профиля. */
             200: {
                 headers: {
-                    /** @description Непрозрачная cookie __Host-auction-session с HttpOnly, Secure, SameSite=Lax и Path=/, без Domain. */
+                    /** @description Новая сессия устанавливает cookie доступа и обновления отдельными полями Set-Cookie. Точный повтор выдаёт действующие cookie прежней сессии. Для сессии, созданной до миграции, возвращается прежняя cookie доступа с исходным сроком, а refresh cookie очищается. */
                     "Set-Cookie"?: string;
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3195,18 +3227,50 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Session"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступ обновлён для той же сессии. */
+            200: {
+                headers: {
+                    /** @description Два отдельных поля Set-Cookie для __Host-auction-session и __Secure-auction-refresh. */
+                    "Set-Cookie"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "userId": "50000000-0000-4000-8000-000000000001",
+                     *       "roles": [
+                     *         "buyer"
+                     *       ],
+                     *       "csrfToken": "csrf-example",
+                     *       "returnTo": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["SessionOriginForbidden"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -3225,15 +3289,15 @@ export interface operations {
             /** @description Сессия отсутствует. */
             204: {
                 headers: {
-                    /** @description Непрозрачная cookie __Host-auction-session с HttpOnly, Secure, SameSite=Lax и Path=/, без Domain. */
+                    /** @description Два отдельных поля Set-Cookie очищают __Host-auction-session и __Secure-auction-refresh по исходным путям. */
                     "Set-Cookie"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             400: components["responses"]["InvalidRequest"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

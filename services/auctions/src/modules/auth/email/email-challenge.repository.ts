@@ -1,4 +1,5 @@
 import type { Pool } from 'pg'
+import { databaseTime, withTransaction } from '../../../utils/postgres.js'
 import type { EmailChallengeStore } from './email-challenge.service.js'
 
 export function createEmailChallengeStore(
@@ -6,12 +7,7 @@ export function createEmailChallengeStore(
 ): EmailChallengeStore {
   return {
     async withRequest(input, operation) {
-      const client = await pool.connect()
-      let rollbackFailed = false
-
-      try {
-        await client.query('BEGIN')
-
+      return withTransaction(pool, async (client) => {
         // Все выдачи кода берут блокировки в одинаковом порядке.
         for (const scope of [
           'email:' + input.email,
@@ -24,15 +20,9 @@ export function createEmailChallengeStore(
           )
         }
 
-        const {
-          rows: [clock],
-        } = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now')
+        const now = await databaseTime(client)
 
-        if (!clock) {
-          throw new Error('PostgreSQL did not return its current time')
-        }
-
-        const result = await operation(
+        return operation(
           {
             async find() {
               const { rows } = await client.query(
@@ -85,23 +75,9 @@ export function createEmailChallengeStore(
               )
             },
           },
-          clock.now,
+          now,
         )
-
-        await client.query('COMMIT')
-
-        return result
-      } catch (error) {
-        try {
-          await client.query('ROLLBACK')
-        } catch {
-          rollbackFailed = true
-        }
-
-        throw error
-      } finally {
-        client.release(rollbackFailed)
-      }
+      })
     },
   }
 }

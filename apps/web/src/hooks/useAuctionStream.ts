@@ -10,7 +10,7 @@ type StreamState = {
   auctionId: string
   snapshot?: AuctionSnapshot
   status: 'connecting' | 'synchronized' | 'stale'
-  showRecovery: boolean
+  shouldShowRecovery: boolean
 }
 
 function initialState(
@@ -21,7 +21,7 @@ function initialState(
     auctionId,
     snapshot: snapshot?.auctionId === auctionId ? snapshot : undefined,
     status: 'connecting',
-    showRecovery: false,
+    shouldShowRecovery: false,
   }
 }
 
@@ -89,7 +89,7 @@ export function useAuctionStream(
       clearTimeout(recoveryTimer)
 
       if (current.status !== 'stale') {
-        publish({ status: 'stale', showRecovery: false })
+        publish({ status: 'stale', shouldShowRecovery: false })
       }
     }
 
@@ -129,14 +129,14 @@ export function useAuctionStream(
         publish({
           snapshot,
           status: 'synchronized',
-          showRecovery: recovered || current.showRecovery,
+          shouldShowRecovery: recovered || current.shouldShowRecovery,
         })
         retryDelayMs = auctionStreamTiming.initialRetryDelayMs
         watchFreshness()
 
         if (recovered) {
           recoveryTimer = setTimeout(
-            () => publish({ showRecovery: false }),
+            () => publish({ shouldShowRecovery: false }),
             auctionStreamTiming.recoveryNoticeMs,
           )
         }

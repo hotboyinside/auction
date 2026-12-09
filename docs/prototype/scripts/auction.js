@@ -87,13 +87,13 @@ function outcomeLabel() {
 }
 
 function card(lot) {
-  const current = lot === activeLot;
-  const last = current && state.outcome;
-  const label = last ? outcomeLabel() : current && state.staleSnapshot ? "Данные устарели" : current && state.openedAt ? "Торги идут" : "В очереди";
-  return UI.lotCard(lot, { href: lotLink(lot), label, tone: last || !state.openedAt || !current ? "neutral" : "warning",
-    priceLabel: last && state.price !== null && state.outcome !== "cancelled" ? "Итоговая цена" : current && state.staleSnapshot ? "Последняя известная цена" :
-      current && state.openedAt && !last && state.price !== null ? "Текущая ставка" : "Стартовая цена",
-    value: current && state.openedAt && state.outcome !== "cancelled" ? (state.staleSnapshot ? state.staleSnapshot.price : state.price) ?? lot.start : lot.start });
+  const isCurrentLot = lot === activeLot;
+  const last = isCurrentLot && state.outcome;
+  const label = last ? outcomeLabel() : isCurrentLot && state.staleSnapshot ? "Данные устарели" : isCurrentLot && state.openedAt ? "Торги идут" : "В очереди";
+  return UI.lotCard(lot, { href: lotLink(lot), label, tone: last || !state.openedAt || !isCurrentLot ? "neutral" : "warning",
+    priceLabel: last && state.price !== null && state.outcome !== "cancelled" ? "Итоговая цена" : isCurrentLot && state.staleSnapshot ? "Последняя известная цена" :
+      isCurrentLot && state.openedAt && !last && state.price !== null ? "Текущая ставка" : "Стартовая цена",
+    value: isCurrentLot && state.openedAt && state.outcome !== "cancelled" ? (state.staleSnapshot ? state.staleSnapshot.price : state.price) ?? lot.start : lot.start });
 }
 
 function eventPage(home) {
@@ -241,8 +241,8 @@ function savedPage() {
 
 function render(focus = false) {
   openDemoIfNeeded();
-  const live = route.view === "live" && !state.outcome;
-  document.body.dataset.surface = live ? "live" : "catalog";
+  const isLiveView = route.view === "live" && !state.outcome;
+  document.body.dataset.surface = isLiveView ? "live" : "catalog";
   const views = {home: () => eventPage(true), event: () => eventPage(false), lot: () => lotPage(route.lot), live: livePage, result: resultPage, order: orderPage, saved: savedPage};
   const previous = content.contains(document.activeElement) ? document.activeElement : null;
   const focusKey = previous?.id ? "#" + CSS.escape(previous.id) :
@@ -452,9 +452,9 @@ function paymentDemo(status) {
 
 function renderDemoActions() {
   const focused = demoActions.contains(document.activeElement) ? document.activeElement.dataset.action : null;
-  const live = state.openedAt && !state.outcome && !state.pendingOutcome;
+  const isAuctionLive = state.openedAt && !state.outcome && !state.pendingOutcome;
   const paymentPending = ["preparing", "unknown"].includes(state.payment);
-  demoActions.innerHTML = '<div class="actions">' + (live ?
+  demoActions.innerHTML = '<div class="actions">' + (isAuctionLive ?
     action("Ставка соперника", "rival") +
     action(state.connection === "current" ? "Потерять связь" : "Восстановить связь", "toggle-connection") +
     action(state.dropNext ? "Ответ следующей ставки будет потерян" : "Потерять ответ следующей ставки", "drop-next", { disabled: state.dropNext }) +
