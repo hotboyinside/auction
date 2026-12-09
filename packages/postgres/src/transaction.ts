@@ -3,12 +3,15 @@ import type { Pool, PoolClient } from 'pg'
 export async function withTransaction<T>(
   pool: Pick<Pool, 'connect'>,
   operation: (client: PoolClient) => Promise<T>,
+  { requiresReadCommitted = false }: { requiresReadCommitted?: boolean } = {},
 ) {
   const client = await pool.connect()
   let rollbackFailed = false
 
   try {
-    await client.query('BEGIN')
+    await client.query(
+      requiresReadCommitted ? 'BEGIN ISOLATION LEVEL READ COMMITTED' : 'BEGIN',
+    )
     const result = await operation(client)
     await client.query('COMMIT')
 

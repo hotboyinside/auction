@@ -242,6 +242,12 @@ importers:
         specifier: ^5.12.8
         version: 5.12.8
 
+  packages/postgres:
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.15.5
+        version: 8.23.1
+
   services/auctions:
     dependencies:
       '@auction/api-client':
@@ -253,6 +259,9 @@ importers:
       '@auction/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@auction/postgres':
+        specifier: workspace:*
+        version: link:../../packages/postgres
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -275,6 +284,9 @@ importers:
       '@auction/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@auction/postgres':
+        specifier: workspace:*
+        version: link:../../packages/postgres
       fastify:
         specifier: ^5.12.8
         version: 5.12.8

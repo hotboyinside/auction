@@ -1,5 +1,5 @@
 import type { Pool } from 'pg'
-import { databaseTime, withTransaction } from '../../../utils/postgres.js'
+import { databaseTime, withTransaction } from '@auction/postgres'
 import type { EmailChallengeStore } from './email-challenge.service.js'
 
 export function createEmailChallengeStore(

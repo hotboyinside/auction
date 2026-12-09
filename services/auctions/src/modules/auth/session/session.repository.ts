@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
-import { databaseTime, withTransaction } from '../../../utils/postgres.js'
+import { databaseTime, withTransaction } from '@auction/postgres'
 
 export type Session = {
   id: string

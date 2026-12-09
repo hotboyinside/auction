@@ -2,6 +2,7 @@ export const apiErrorCodes = {
   challengeExpired: 'CHALLENGE_EXPIRED',
   forbidden: 'FORBIDDEN',
   guestContextRefreshRequired: 'GUEST_CONTEXT_REFRESH_REQUIRED',
+  idempotencyKeyReused: 'IDEMPOTENCY_KEY_REUSED',
   internalError: 'INTERNAL_ERROR',
   invalidRequest: 'INVALID_REQUEST',
   notFound: 'NOT_FOUND',
