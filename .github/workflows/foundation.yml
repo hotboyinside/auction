@@ -32,14 +32,15 @@ jobs:
           EOF
           echo "AUCTION_LOCAL_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
           echo "NODE_EXTRA_CA_CERTS=$tls_dir/cert.pem" >> "$GITHUB_ENV"
-      - run: docker compose up --build -d --wait
+      - run: docker compose up --build -d --wait nginx rabbitmq
       - run: pnpm test:integration
         env:
           AUCTION_TEST_ORIGIN: https://127.0.0.1:8443
+          AUCTION_TEST_RABBITMQ: '1'
       - run: pnpm test:e2e
         env:
           AUCTION_TEST_TLS_ORIGIN: https://127.0.0.1:8443
       - if: failure() && env.AUCTION_LOCAL_TLS_DIR != ''
-        run: docker compose logs --no-color
+        run: docker compose --profile rabbitmq logs --no-color
       - if: always() && env.AUCTION_LOCAL_TLS_DIR != ''
-        run: docker compose down
+        run: docker compose --profile rabbitmq down

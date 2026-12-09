@@ -15,7 +15,8 @@
     "@auction/env": "workspace:*",
     "@auction/api-client": "workspace:*",
     "@auction/http": "workspace:*",
-    "@auction/postgres": "workspace:*"
+    "@auction/postgres": "workspace:*",
+    "@auction/messaging": "workspace:*"
   },
   "devDependencies": {
     "@types/pg": "^8.15.5"
