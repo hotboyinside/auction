@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { setTimeout as delay } from 'node:timers/promises'
+import {
+  rabbitEventTypes,
+  rabbitExchanges,
+} from '../../../packages/event-contracts/dist/index.js'
 import { withTransaction } from '../../../packages/postgres/dist/index.js'
 import {
   createInbox,
@@ -38,12 +42,13 @@ const queue = 'auction.orders'
 const consumer = table
 const outbox = createOutbox(auctions, 'auctions')
 const publish = createRabbitPublisher(publishChannel)
+const publishOrder = (send) => outbox.publishNext(send, rabbitExchanges.orders)
 const delayedEvent = event()
 const createdTable = 'deals.' + table
 let shouldFail = true
 const inbox = createInbox(deals, 'deals', {
   consumer,
-  accepts: ({ type }) => type === 'lot.won',
+  accepts: ({ type }) => type === rabbitEventTypes.lotWon,
   async apply(client, envelope) {
     await client.query(`INSERT INTO ${createdTable} (id) VALUES ($1)`, [
       envelope.id,
@@ -55,7 +60,7 @@ const inbox = createInbox(deals, 'deals', {
   },
 })
 
-function event(type = 'lot.won') {
+function event(type = rabbitEventTypes.lotWon) {
   return {
     id: randomUUID(),
     type,
@@ -67,7 +72,7 @@ function event(type = 'lot.won') {
 
 function enqueue(envelope) {
   return withTransaction(auctions, (client) =>
-    outbox.enqueue(client, { exchange: queue, envelope }),
+    outbox.enqueue(client, { exchange: rabbitExchanges.orders, envelope }),
   )
 }
 
@@ -103,7 +108,7 @@ async function effectCount(id) {
 
 async function publishOnce(envelope) {
   await enqueue(envelope)
-  assert.deepEqual(await outbox.publishNext(publish), {
+  assert.deepEqual(await publishOrder(publish), {
     kind: 'published',
     id: envelope.id,
   })
@@ -113,30 +118,33 @@ try {
   const rolledBack = event()
   await assert.rejects(
     withTransaction(auctions, async (client) => {
-      await outbox.enqueue(client, { exchange: queue, envelope: rolledBack })
+      await outbox.enqueue(client, {
+        exchange: rabbitExchanges.orders,
+        envelope: rolledBack,
+      })
       throw new Error('test rollback')
     }),
     /test rollback/,
   )
-  assert.equal((await outbox.publishNext(publish)).kind, 'idle')
+  assert.equal((await publishOrder(publish)).kind, 'idle')
 
   const leased = event()
   await enqueue(leased)
   const leaseStarted = Promise.withResolvers()
   const releaseStaleWorker = Promise.withResolvers()
-  const staleWorker = outbox.publishNext(async () => {
+  const staleWorker = publishOrder(async () => {
     leaseStarted.resolve()
     await releaseStaleWorker.promise
   })
 
   try {
     await Promise.race([leaseStarted.promise, staleWorker])
-    assert.equal((await outbox.publishNext(publish)).kind, 'idle')
+    assert.equal((await publishOrder(publish)).kind, 'idle')
     await auctions.query(
       "UPDATE auctions.message_outbox SET lease_until = clock_timestamp() - interval '1 second' WHERE id = $1",
       [leased.id],
     )
-    assert.deepEqual(await outbox.publishNext(publish), {
+    assert.deepEqual(await publishOrder(publish), {
       kind: 'published',
       id: leased.id,
     })
@@ -155,15 +163,15 @@ try {
 
   const won = event()
   await enqueue(won)
-  const lostConfirm = await outbox.publishNext(async (message) => {
+  const lostConfirm = await publishOrder(async (message) => {
     // Брокер получил событие, но relay не смог сохранить успешный результат публикации.
     await publish(message)
     throw new PublishError('confirm_timeout')
   })
   assert.deepEqual(lostConfirm, { kind: 'retryScheduled', id: won.id })
-  assert.equal((await outbox.publishNext(publish)).kind, 'idle')
+  assert.equal((await publishOrder(publish)).kind, 'idle')
   await makeOutboxReady(won.id)
-  assert.deepEqual(await outbox.publishNext(publish), {
+  assert.deepEqual(await publishOrder(publish), {
     kind: 'published',
     id: won.id,
   })
@@ -195,7 +203,7 @@ try {
   channel.ack(discarded)
   assert.equal(await effectCount(lostBrokerMessage.id), 0)
   assert.equal(await outbox.replay(lostBrokerMessage.id), true)
-  assert.equal((await outbox.publishNext(publish)).id, lostBrokerMessage.id)
+  assert.equal((await publishOrder(publish)).id, lostBrokerMessage.id)
   const recovered = await get(channel)
   assert.equal(recovered.properties.messageId, lostBrokerMessage.id)
   assert.equal(
@@ -230,12 +238,17 @@ try {
   assert.equal(await effectCount(delayedEvent.id), 1)
 
   const malformedId = randomUUID()
-  publishChannel.publish(queue, 'lot.won', Buffer.from('not json'), {
-    persistent: true,
-    mandatory: true,
-    messageId: malformedId,
-    contentType: 'application/json',
-  })
+  publishChannel.publish(
+    rabbitExchanges.orders,
+    rabbitEventTypes.lotWon,
+    Buffer.from('not json'),
+    {
+      persistent: true,
+      mandatory: true,
+      messageId: malformedId,
+      contentType: 'application/json',
+    },
+  )
   await publishChannel.waitForConfirms()
   assert.equal(
     await handleRabbitDelivery(channel, await get(channel), inbox),
@@ -244,8 +257,8 @@ try {
 
   const invalidJsonb = { ...event(), payload: { title: 'before\u0000after' } }
   publishChannel.publish(
-    queue,
-    'lot.won',
+    rabbitExchanges.orders,
+    rabbitEventTypes.lotWon,
     Buffer.from(JSON.stringify(invalidJsonb)),
     {
       persistent: true,
@@ -263,7 +276,7 @@ try {
 
   const badRoute = event('unbound.route')
   await enqueue(badRoute)
-  assert.deepEqual(await outbox.publishNext(publish), {
+  assert.deepEqual(await publishOrder(publish), {
     kind: 'retryScheduled',
     id: badRoute.id,
   })

@@ -5,12 +5,14 @@ import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
+import { otpDeliveryRoutes } from './routes/otp-delivery.routes.js'
+import { mailRelay } from './plugins/mail-relay.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
     Pick<
       ReturnType<typeof readConfig>,
-      'databaseUrl' | 'fixtureEnabled' | 'emailChallenge'
+      'databaseUrl' | 'fixtureEnabled' | 'emailChallenge' | 'mail'
     >
   >
 
@@ -18,6 +20,7 @@ export function buildApp({
   databaseUrl,
   fixtureEnabled,
   emailChallenge,
+  mail,
   ...options
 }: AuctionsAppOptions = {}) {
   const app = createHttpApp('auctions', {
@@ -44,6 +47,14 @@ export function buildApp({
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
     app.register(sessionRoutes, emailChallenge)
+
+    if (mail) {
+      app.register(otpDeliveryRoutes, {
+        secret: emailChallenge.secret,
+        token: mail.token,
+      })
+      app.register(mailRelay, { brokerUrl: mail.brokerUrl })
+    }
   }
 
   return app

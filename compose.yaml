@@ -30,7 +30,6 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4.1
-    profiles: ['rabbitmq']
     hostname: rabbitmq
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
@@ -41,6 +40,11 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:${AUCTION_MAIL_PORT:-8025}:8025'
 
   fixture:
     image: postgres:18
@@ -69,6 +73,8 @@ services:
       AUCTIONS_FOUNDATION_FIXTURE: 'true'
       AUCTIONS_WEB_ORIGIN: http://127.0.0.1:${AUCTION_WEB_PORT:-8080}
       AUCTIONS_AUTH_SECRET: ${AUCTIONS_AUTH_SECRET:-local-auction-auth-secret-development-only}
+      AUCTIONS_RABBIT_URL: amqp://auctions:local-rabbit-auctions@rabbitmq/auction
+      AUCTIONS_MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}
     depends_on:
       fixture: { condition: service_completed_successfully }
     healthcheck:
@@ -82,6 +88,39 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  mail-worker:
+    build:
+      {
+        context: .,
+        dockerfile: infra/Dockerfile,
+        args: { APP: '@auction/mail-worker' },
+      }
+    command: ['node', 'services/mail-worker/dist/main.js']
+    environment:
+      MAIL_RABBIT_URL: amqp://mail-worker:local-rabbit-mail-worker@rabbitmq/auction
+      MAIL_AUCTIONS_ORIGIN: http://auctions:3001
+      MAIL_PUBLIC_ORIGIN: ${AUCTION_PUBLIC_ORIGIN:-http://127.0.0.1:${AUCTION_WEB_PORT:-8080}}
+      MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}
+      MAIL_FROM: no-reply@auction.example
+      MAIL_SMTP_HOST: mailpit
+      MAIL_SMTP_PORT: 1025
+      MAIL_SMTP_REQUIRE_TLS: 'false'
+    depends_on:
+      auctions: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3003/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 10
 
   deals:
     build:

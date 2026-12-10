@@ -17,7 +17,7 @@ test(
         timeout: 75_000,
       })
 
-    context.after(() => compose('--profile', 'rabbitmq', 'down', '--volumes'))
+    context.after(() => compose('down', '--volumes'))
 
     const start = () => compose('up', '-d', '--wait', 'rabbitmq')
     const probe = (phase: string) => {

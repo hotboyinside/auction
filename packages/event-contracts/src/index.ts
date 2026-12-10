@@ -1,3 +1,19 @@
+export const rabbitExchanges = {
+  orders: 'auction.orders',
+  money: 'auction.money',
+  emailOtp: 'auction.email.otp',
+  emailNotifications: 'auction.email.notifications',
+  quarantine: 'auction.quarantine',
+} as const
+
+export const rabbitEventTypes = {
+  lotWon: 'lot.won',
+  paymentExecute: 'payment.execute',
+  paymentReconcile: 'payment.reconcile',
+  otpSend: 'otp.send',
+  notificationSend: 'notification.send',
+} as const
+
 export type EventEnvelope = {
   id: string
   type: string

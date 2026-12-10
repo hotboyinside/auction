@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { otpAttemptLimits } from '../../../constants/auth-limits.js'
 import {
   millisecondsPerSecond,
   sessionTiming,
@@ -20,7 +21,6 @@ const refreshCookie = '__Secure-auction-refresh'
 const accessPath = '/'
 const refreshPath = '/api/v1/me/session'
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/
-const maxFailedAttempts = 5
 
 type TokenKind = 'access' | 'refresh' | 'legacy'
 
@@ -165,7 +165,9 @@ export function createSessionService(
             return { kind: 'expired' } as const
           }
 
-          if (challenge.failedAttempts >= maxFailedAttempts) {
+          if (
+            challenge.failedAttempts >= otpAttemptLimits.verificationFailures
+          ) {
             return {
               kind: 'limited',
               retryAfter: Math.ceil(

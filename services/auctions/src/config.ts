@@ -51,5 +51,24 @@ export function readConfig(env: Env = process.env) {
   const emailChallenge =
     origin && secret ? { origin: origin.origin, secret } : undefined
 
-  return { host, port, databaseUrl, fixtureEnabled, emailChallenge }
+  const brokerUrl = readUrl(env, 'AUCTIONS_RABBIT_URL', [
+    'amqp:',
+    'amqps:',
+  ])?.href
+
+  const token = env.AUCTIONS_MAIL_WORKER_TOKEN
+  const isMailRequired = isProduction && emailChallenge !== undefined
+
+  if (
+    (isMailRequired || brokerUrl || token !== undefined) &&
+    (!brokerUrl || !token || token.trim().length < 32 || !emailChallenge)
+  ) {
+    throw new Error(
+      'Mail delivery requires AUCTIONS_RABBIT_URL, AUCTIONS_MAIL_WORKER_TOKEN (at least 32 characters) and email authentication',
+    )
+  }
+
+  const mail = brokerUrl && token ? { brokerUrl, token } : undefined
+
+  return { host, port, databaseUrl, fixtureEnabled, emailChallenge, mail }
 }

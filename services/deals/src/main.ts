@@ -1,16 +1,14 @@
 import { Pool } from 'pg'
 import { buildApp } from './app.js'
 import { readConfig } from './config.js'
-
-const connectionTimeoutMs = 2_500
-const queryTimeoutMs = 2_500
+import { postgresTimeouts } from './constants/timing.js'
 
 const config = readConfig()
 const pool = config.databaseUrl
   ? new Pool({
       connectionString: config.databaseUrl,
-      connectionTimeoutMillis: connectionTimeoutMs,
-      query_timeout: queryTimeoutMs,
+      connectionTimeoutMillis: postgresTimeouts.connectionMs,
+      query_timeout: postgresTimeouts.queryMs,
     })
   : undefined
 

@@ -13,6 +13,15 @@ export const emailChallengeTiming = {
   rateWindowMs: 15 * millisecondsPerMinute,
 } as const
 
+export const otpDeliveryTiming = {
+  leaseMs: millisecondsPerMinute,
+  retryDelayMs: 2 * millisecondsPerSecond,
+} as const
+
+export const mailRelayTiming = {
+  idlePollMs: 250,
+} as const
+
 export const sessionTiming = {
   accessLifetimeMs: 15 * millisecondsPerMinute,
   refreshGraceMs: 30 * millisecondsPerSecond,

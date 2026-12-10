@@ -2,6 +2,9 @@ services:
   auctions:
     environment:
       AUCTIONS_WEB_ORIGIN: https://127.0.0.1:${AUCTION_WEB_TLS_PORT:-8443}
+  mail-worker:
+    environment:
+      MAIL_PUBLIC_ORIGIN: ${AUCTION_PUBLIC_ORIGIN:-https://127.0.0.1:${AUCTION_WEB_TLS_PORT:-8443}}
   nginx:
     ports:
       - '127.0.0.1:${AUCTION_WEB_TLS_PORT:-8443}:8443'

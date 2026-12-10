@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
-import { readEventEnvelope } from '../../packages/event-contracts/src/index.js'
+import {
+  rabbitEventTypes,
+  readEventEnvelope,
+} from '../../packages/event-contracts/src/index.js'
 
 test('message payload supports JSON text that PostgreSQL can store', () => {
   const envelope = {
     id: randomUUID(),
-    type: 'lot.won',
+    type: rabbitEventTypes.lotWon,
     version: 1,
     occurredAt: new Date().toISOString(),
     payload: { items: [{ title: 'Камера 📷' }, null] },

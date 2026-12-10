@@ -1,0 +1,16 @@
+{
+  "name": "@auction/mail-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@auction/env": "workspace:*",
+    "@auction/event-contracts": "workspace:*",
+    "@auction/messaging": "workspace:*",
+    "nodemailer": "^10.0.12"
+  }
+}

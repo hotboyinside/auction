@@ -27,13 +27,13 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ~~~
 
-Интеграционный и браузерный тесты меняют локальную фикстуру. Если рабочий стенд уже запущен, для отдельного прогона задай уникальный `COMPOSE_PROJECT_NAME`, свободный `AUCTION_WEB_PORT` и совпадающий `AUCTION_TEST_ORIGIN` до запуска Compose и тестов. Запускай их последовательно. Для другого порта задай AUCTION_WEB_PORT для Compose и соответствующий AUCTION_TEST_ORIGIN для тестов. Локальные настройки приведены в .env.example. Значения для Docker Compose относятся к закрытому локальному профилю, веб-порт опубликован на loopback, PostgreSQL доступен только внутри сети Compose.
+Интеграционный и браузерный тесты меняют локальную фикстуру. Для отдельного прогона задай уникальный `COMPOSE_PROJECT_NAME`, свободные `AUCTION_WEB_PORT` и `AUCTION_MAIL_PORT`, а для тестов укажи соответствующие `AUCTION_TEST_ORIGIN` и `AUCTION_TEST_MAIL_ORIGIN`. Запускай наборы тестов последовательно. Локальные настройки приведены в `.env.example`. Веб и Mailpit опубликованы на loopback. PostgreSQL и AMQP доступны внутри сети Compose.
 
 Для разработки без контейнеров приложений используй pnpm dev. Главная Next.js слушает порт 3000, «Аукционы» — 3001, «Сделки» — 3002. Для готовности бэкендов требуется настройка AUCTIONS_DATABASE_URL и DEALS_DATABASE_URL; проверка жизнеспособности работает и без базы. Тестовый снимок и сквозной SSE доступны в полном контуре выше.
 
 ~~~sh
 docker compose ps
-docker compose logs migrate fixture auctions deals web nginx
+docker compose logs migrate fixture auctions deals web nginx rabbitmq mail-worker mailpit
 docker compose down
 ~~~
 
@@ -48,11 +48,12 @@ docker compose down
 Для браузерной проверки входа используйте отдельный проект Compose и свободные порты. Локальный сертификат действителен сутки и хранится во временной папке. Тест браузера принимает этот сертификат только в своём контексте.
 
 ~~~sh
-export COMPOSE_PROJECT_NAME=auction-auth-local AUCTION_WEB_PORT=18088 AUCTION_WEB_TLS_PORT=18443
+export COMPOSE_PROJECT_NAME=auction-auth-local AUCTION_WEB_PORT=18088 AUCTION_WEB_TLS_PORT=18443 AUCTION_MAIL_PORT=18025
 export AUCTION_LOCAL_TLS_DIR="$(mktemp -d /tmp/auction-local-tls.XXXXXX)"
 export COMPOSE_FILE=compose.yaml:compose.local-tls.yaml
 export AUCTION_TEST_ORIGIN="https://127.0.0.1:$AUCTION_WEB_TLS_PORT"
 export AUCTION_TEST_TLS_ORIGIN="$AUCTION_TEST_ORIGIN"
+export AUCTION_TEST_MAIL_ORIGIN="http://127.0.0.1:$AUCTION_MAIL_PORT"
 export NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_TLS_DIR/cert.pem"
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
@@ -64,18 +65,26 @@ ssl_certificate /etc/nginx/auction-local-tls/cert.pem;
 ssl_certificate_key /etc/nginx/auction-local-tls/key.pem;
 EOF
 
-docker compose up --build --wait nginx
-pnpm test:integration
+docker compose up --build --wait
+AUCTION_TEST_MAIL=1 pnpm test:integration
 AUCTION_TEST_ORIGIN="http://127.0.0.1:$AUCTION_WEB_PORT" pnpm test:e2e
 ~~~
 
-Проверки достают код из локального тестового outbox до появления почтового воркера. Браузерный сценарий при заданном `AUCTION_TEST_TLS_ORIGIN` проверяет выдачу обеих cookie, обновление после удаления cookie доступа и выход с одной refresh cookie. GitHub Actions запускает этот сценарий на локальном HTTPS. Сетевой клиент браузера автоматически обновляет сессию для `GET /api/v1/me/session`. Для других защищённых операций передавайте `requiresSession: true` в параметрах `request`.
+Проверки сессии читают код из тестовой БД. Браузерный сценарий при заданном `AUCTION_TEST_TLS_ORIGIN` проверяет выдачу обеих cookie, обновление после удаления cookie доступа и выход с одной refresh cookie. GitHub Actions запускает этот сценарий на локальном HTTPS. Сетевой клиент браузера автоматически обновляет сессию для `GET /api/v1/me/session`. Для других защищённых операций передавайте `requiresSession: true` в параметрах `request`.
 
-Сейчас запрос кода записывает challenge и зашифрованное задание в PostgreSQL. Отправка письма подключается в BACK-011. Локальные параметры составляют 10 минут для кода, 60 секунд до повторного запроса на тот же email и лимиты за 15 минут на гостя, email и IP. [BACK-002](../tasks/backend.md#back-002) · [Интеграционный тест](../../tests/integration/guest-bootstrap.test.ts)
+## Доставка кода по почте
+
+Обычный `docker compose up` запускает RabbitMQ, почтовый воркер и Mailpit. Письма с кодом можно открыть в Mailpit по адресу `http://127.0.0.1:8025`. Порт настраивается через `AUCTION_MAIL_PORT`. Сквозная проверка доставки и подтверждения сессии входит в запуск HTTPS-стенда выше.
+
+В production при включённом входе по email сервис «Аукционы» требует `AUCTIONS_RABBIT_URL` и `AUCTIONS_MAIL_WORKER_TOKEN` при запуске.
+
+Compose считает почтовый воркер готовым после регистрации обоих потребителей в RabbitMQ. Если зашифрованный код не удаётся прочитать, «Аукционы» сохраняют причину `invalid_encrypted_code`, а воркер отправляет задание в карантин.
+
+Локальные параметры составляют 10 минут для кода и 60 секунд до повторного запроса на тот же email. Лимиты на гостя, email и IP применяются в окне 15 минут. Для staging и production нужны отдельные учётные данные SMTP, TLS и общий секрет воркера и «Аукционов» в хранилище секретов. [Задача доставки](../tasks/backend.md#back-011) · [Тест доставки](../../tests/integration/mail-delivery.test.ts)
 
 ## RabbitMQ для асинхронных задач
 
-RabbitMQ включается профилем `rabbitmq`. Foundation запускается самостоятельно, а порт AMQP доступен контейнерам внутри сети Compose.
+RabbitMQ запускается вместе с приложением. Для проверки одного брокера можно поднять только его сервис.
 
 ~~~sh
 docker compose up -d --wait rabbitmq
@@ -91,7 +100,7 @@ docker compose exec rabbitmq rabbitmq-diagnostics -q ping
 | `auctions` | `auction.email.otp` | `otp.send` | `auction.email.otp` → `mail-worker` |
 | `auctions`, `deals` | `auction.email.notifications` | `notification.send` | `auction.email.notifications` → `mail-worker` |
 
-Топология загружается из файла определений. Рабочие учётные записи могут публиковать только в свои обменники и читать свои очереди. Если потребитель отклоняет сообщение с `requeue=false`, брокер перенаправляет его в одноимённую очередь с суффиксом `.quarantine` через внутренний обменник. Издатель должен запрашивать подтверждение публикации и проверять возврат сообщений без маршрута. Текущий код аукционов и сделок пока не использует этот брокер. [Топология и ACL](../../infra/rabbitmq/definitions.json) · [Решение по доставке](../architecture.md#adr-3-rabbitmq-между-доменами-и-для-фоновых-задач)
+Топология загружается из файла определений. Рабочие учётные записи могут публиковать только в свои обменники и читать свои очереди. Если потребитель отклоняет сообщение с `requeue=false`, брокер перенаправляет его в одноимённую очередь с суффиксом `.quarantine` через внутренний обменник. Издатель запрашивает подтверждение публикации и проверяет возврат сообщений без маршрута. «Аукционы» используют RabbitMQ для отправки OTP. [Топология и ACL](../../infra/rabbitmq/definitions.json) · [Решение по доставке](../architecture.md#adr-3-rabbitmq-между-доменами-и-для-фоновых-задач)
 
 Пакет `@auction/messaging` предоставляет `publishNext`, `handleRabbitDelivery` и `retryNext`. Доменные процессы подключают их к своим сообщениям. Если PostgreSQL недоступен и обработчик не может зафиксировать исход, владелец канала должен закрыть его и восстановить подписку с задержкой. RabbitMQ снова доставит неподтверждённое сообщение. При обработке payload передавайте в брокер ID ресурса или задания, а секреты и персональные данные храните в доменном сервисе.
 

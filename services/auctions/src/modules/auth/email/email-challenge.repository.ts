@@ -1,10 +1,14 @@
 import type { Pool } from 'pg'
+import { rabbitEventTypes, rabbitExchanges } from '@auction/event-contracts'
+import { createOutbox } from '@auction/messaging'
 import { databaseTime, withTransaction } from '@auction/postgres'
 import type { EmailChallengeStore } from './email-challenge.service.js'
 
 export function createEmailChallengeStore(
-  pool: Pick<Pool, 'connect'>,
+  pool: Pick<Pool, 'connect' | 'query'>,
 ): EmailChallengeStore {
+  const outbox = createOutbox(pool, 'auctions')
+
   return {
     async withRequest(input, operation) {
       return withTransaction(pool, async (client) => {
@@ -68,11 +72,21 @@ export function createEmailChallengeStore(
                 ],
               )
             },
-            async enqueue(challengeId, encryptedCode) {
+            async enqueue(challengeId, encryptedCode, createdAt) {
               await client.query(
                 'INSERT INTO auctions.email_challenge_outbox (challenge_id, encrypted_code) VALUES ($1, $2)',
                 [challengeId, encryptedCode],
               )
+              await outbox.enqueue(client, {
+                exchange: rabbitExchanges.emailOtp,
+                envelope: {
+                  id: challengeId,
+                  type: rabbitEventTypes.otpSend,
+                  version: 1,
+                  occurredAt: createdAt.toISOString(),
+                  payload: { challengeId },
+                },
+              })
             },
           },
           now,

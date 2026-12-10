@@ -39,7 +39,7 @@ export function createOutbox(
         [envelope.id, message.exchange, JSON.stringify(envelope)],
       )
     },
-    async publishNext(publish: PublishMessage) {
+    async publishNext(publish: PublishMessage, exchange?: string) {
       const leaseId = randomUUID()
       const {
         rows: [job],
@@ -49,6 +49,7 @@ export function createOutbox(
            WHERE published_at IS NULL AND quarantined_at IS NULL
              AND available_at <= clock_timestamp()
              AND (lease_until IS NULL OR lease_until <= clock_timestamp())
+             AND ($3::text IS NULL OR exchange = $3)
            ORDER BY available_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
          )
          UPDATE ${table} AS job
@@ -56,7 +57,7 @@ export function createOutbox(
              attempts = job.attempts + 1
          FROM next WHERE job.id = next.id
          RETURNING job.id, job.exchange, job.envelope, job.attempts`,
-        [leaseId, deliverySettings.leaseMs],
+        [leaseId, deliverySettings.leaseMs, exchange ?? null],
       )
 
       if (!job) {

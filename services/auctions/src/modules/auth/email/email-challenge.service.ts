@@ -1,4 +1,5 @@
-import { createCipheriv, randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
+import { createOtpCipher } from './otp-cipher.js'
 import {
   emailChallengeTiming,
   millisecondsPerSecond,
@@ -39,7 +40,11 @@ type ChallengeTransaction = {
     createdAt: Date,
     codeDigest: string,
   ) => Promise<void>
-  enqueue: (challengeId: string, encryptedCode: string) => Promise<void>
+  enqueue: (
+    challengeId: string,
+    encryptedCode: string,
+    createdAt: Date,
+  ) => Promise<void>
 }
 
 export type EmailChallengeStore = {
@@ -53,21 +58,7 @@ export function createEmailChallengeService(
   store: EmailChallengeStore,
   { origin, secret }: { origin: string; secret: string },
 ) {
-  const outboxKey = hmac(secret, 'email-otp-outbox-key')
-
-  function encryptCode(challengeId: string, code: string) {
-    const nonce = randomBytes(12)
-    const cipher = createCipheriv('aes-256-gcm', outboxKey, nonce)
-    cipher.setAAD(Buffer.from(challengeId))
-    const encrypted = Buffer.concat([
-      cipher.update(code, 'utf8'),
-      cipher.final(),
-    ])
-
-    return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString(
-      'base64url',
-    )
-  }
+  const { encryptCode } = createOtpCipher(secret)
 
   return {
     ...createGuestContext({ origin, secret }),
@@ -146,6 +137,7 @@ export function createEmailChallengeService(
           await transaction.enqueue(
             challenge.id,
             encryptCode(challenge.id, code),
+            now,
           )
 
           return { kind: 'accepted', challenge } as const

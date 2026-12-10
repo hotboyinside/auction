@@ -70,6 +70,46 @@ test('invalid runtime configuration fails before startup', () => {
   )
 })
 
+test('production email login requires both mail relay settings', () => {
+  const production = {
+    NODE_ENV: 'production',
+    AUCTIONS_DATABASE_URL: 'postgres://localhost/auctions',
+  }
+
+  const emailLogin = {
+    ...production,
+    AUCTIONS_WEB_ORIGIN: 'https://auction.example.test',
+    AUCTIONS_AUTH_SECRET: 'test-secret-with-more-than-thirty-two-characters',
+  }
+
+  const brokerUrl = 'amqps://rabbit.example.test/auction'
+  const token = 'test-worker-token-with-more-than-thirty-two-characters'
+
+  assert.throws(() => readAuctionsConfig(emailLogin), /AUCTIONS_RABBIT_URL/)
+  assert.throws(
+    () => readAuctionsConfig({ ...emailLogin, AUCTIONS_RABBIT_URL: brokerUrl }),
+    /AUCTIONS_MAIL_WORKER_TOKEN/,
+  )
+  assert.throws(
+    () =>
+      readAuctionsConfig({ ...emailLogin, AUCTIONS_MAIL_WORKER_TOKEN: token }),
+    /AUCTIONS_RABBIT_URL/,
+  )
+  assert.deepEqual(
+    readAuctionsConfig({
+      ...emailLogin,
+      AUCTIONS_RABBIT_URL: brokerUrl,
+      AUCTIONS_MAIL_WORKER_TOKEN: token,
+    }).mail,
+    { brokerUrl, token },
+  )
+  assert.equal(readAuctionsConfig(production).emailChallenge, undefined)
+  assert.equal(
+    readAuctionsConfig({ ...emailLogin, NODE_ENV: 'development' }).mail,
+    undefined,
+  )
+})
+
 test('auction fixture requires a local database and a valid boolean flag', () => {
   assert.equal(readAuctionsConfig({}).fixtureEnabled, false)
   assert.equal(
