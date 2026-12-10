@@ -20,6 +20,7 @@ type CommandIdentity = {
 
 type Command = CommandIdentity & {
   body: JsonValue
+  legacyBody?: JsonValue
   authorize: (client: PoolClient) => Promise<void>
   execute: (client: PoolClient) => Promise<string>
 }
@@ -61,6 +62,10 @@ function canonicalJson(value: JsonValue): string {
   )
 }
 
+function digestBody(body: JsonValue) {
+  return createHash('sha256').update(canonicalJson(body)).digest('hex')
+}
+
 export function createIdempotentCommands(
   pool: Pick<Pool, 'connect'>,
   schema: 'auctions' | 'deals',
@@ -76,9 +81,7 @@ export function createIdempotentCommands(
         throw new TypeError('Command target ID must be non-empty or null')
       }
 
-      const bodyDigest = createHash('sha256')
-        .update(canonicalJson(command.body))
-        .digest('hex')
+      const bodyDigest = digestBody(command.body)
 
       const identity = [
         command.actorId,
@@ -112,7 +115,11 @@ export function createIdempotentCommands(
           )
 
           if (previous) {
-            if (previous.bodyDigest !== bodyDigest) {
+            if (
+              previous.bodyDigest !== bodyDigest &&
+              (command.legacyBody === undefined ||
+                previous.bodyDigest !== digestBody(command.legacyBody))
+            ) {
               return { kind: 'keyReused' }
             }
 

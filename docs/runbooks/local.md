@@ -91,6 +91,19 @@ docker compose exec -T auctions node infra/identity/local-editor.mjs editor@exam
 
 Для локального запуска `AUCTION_DEALS_AUTH_TOKEN` настраивает общий секрет между сервисами. Оба сервиса проверяют, что токен содержит минимум 32 символа из алфавита Base64URL. При несовпадении токенов внутренний код `SERVICE_AUTH_FAILED` преобразуется в `503 SERVICE_UNAVAILABLE` для клиента «Сделок». При развёртывании используйте отдельный секрет из хранилища и внутренний HTTPS. Локальный имитатор включается только вместе с фикстурами, которые запрещены в production. Боевой IdP выбирается перед пилотом. [BACK-003](../tasks/backend.md#back-003) · [G-IDP](../implementation-plan.md#g-idp)
 
+## Профиль продавца
+
+На локальном HTTPS-стенде владелец входит по коду из письма и подаёт профиль через `PUT /api/v1/me/seller-profile`. Фикстура добавляет Москву (`60000000-0000-4000-8000-000000000001`) и Казань (`60000000-0000-4000-8000-000000000002`) для поля `shippingCityId`. Публичный справочник городов относится к [BACK-009](../tasks/backend.md#back-009).
+
+Очередь читается через `GET /api/v1/editor/seller-profiles?status=pending_review` с сессией редактора. При изменении существующего профиля или вынесении решения передайте `If-Match` из предыдущего чтения ресурса. Для обеих операций нужны `X-CSRF-Token`, `Origin` стенда и UUID в `Idempotency-Key`. Точный повтор использует исходные тело и ключ.
+
+Проверка через Nginx и PostgreSQL. Укажите адрес своего HTTPS-стенда и путь к сертификату из инструкции выше.
+
+~~~sh
+AUCTION_TEST_ORIGIN=https://127.0.0.1:8443 NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_TLS_DIR/cert.pem" \
+  pnpm exec node --import tsx --test tests/integration/seller-profile.test.ts
+~~~
+
 ## Доставка кода по почте
 
 Обычный `docker compose up` запускает RabbitMQ, почтовый воркер и Mailpit. Письма с кодом можно открыть в Mailpit по адресу `http://127.0.0.1:8025`. Порт настраивается через `AUCTION_MAIL_PORT`. Сквозная проверка доставки и подтверждения сессии входит в запуск HTTPS-стенда выше.

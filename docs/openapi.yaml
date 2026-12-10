@@ -1072,8 +1072,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
     put:
@@ -1086,8 +1084,9 @@ paths:
         при первом создании отсутствует. Изменение проверяемых данных отправляет профиль на проверку.
 
 
-        Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
-        тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+        Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней
+        операции. Для сравнения сервер удаляет пробельные символы по краям имени и телефона, а UUID города приводит к нижнему регистру.
+        Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - name: If-Match
@@ -1155,8 +1154,6 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /uploads:
@@ -2924,8 +2921,6 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /editor/seller-profiles/{sellerId}:
@@ -2971,8 +2966,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /editor/seller-profiles/{sellerId}/decisions:
@@ -2993,8 +2986,9 @@ paths:
         уточнения требуется причина.
 
 
-        Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
-        тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+        Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней
+        операции. Для сравнения сервер удаляет пробельные символы по краям причины решения.
+        Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/IfMatch"
@@ -3048,8 +3042,6 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /editor/listings:

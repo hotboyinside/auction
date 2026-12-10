@@ -1,4 +1,9 @@
 \set ON_ERROR_STOP on
+INSERT INTO auctions.shipping_cities (id, name) VALUES
+    ('60000000-0000-4000-8000-000000000001', 'Москва'),
+    ('60000000-0000-4000-8000-000000000002', 'Казань')
+ON CONFLICT (id) DO NOTHING;
+
 CREATE SCHEMA IF NOT EXISTS foundation;
 CREATE TABLE IF NOT EXISTS foundation.auction_snapshot (
     id uuid PRIMARY KEY,

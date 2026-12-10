@@ -303,6 +303,7 @@ export function createSessionRepository(pool: Pool) {
     async findActiveSession(
       tokenDigest: string,
       credential: 'access' | 'refresh' = 'access',
+      database: Pool | PoolClient = pool,
     ) {
       const byToken =
         credential === 'refresh'
@@ -317,7 +318,7 @@ export function createSessionRepository(pool: Pool) {
 
       const {
         rows: [session],
-      } = await pool.query<Session>(
+      } = await database.query<Session>(
         `SELECT ${sessionProjection} FROM auctions.sessions
            JOIN auctions.session_tokens ON session_tokens.session_id = sessions.id
           WHERE ${byToken} AND ${activeSession}

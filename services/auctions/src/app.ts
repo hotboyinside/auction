@@ -8,6 +8,7 @@ import { sessionRoutes } from './routes/session.routes.js'
 import { otpDeliveryRoutes } from './routes/otp-delivery.routes.js'
 import { mailRelay } from './plugins/mail-relay.js'
 import { identityRoutes } from './routes/identity.routes.js'
+import { sellerRoutes } from './routes/seller.routes.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
@@ -49,6 +50,7 @@ export function buildApp({
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
     app.register(sessionRoutes, emailChallenge)
+    app.register(sellerRoutes, emailChallenge)
 
     if (identity) {
       app.register(identityRoutes, { ...emailChallenge, ...identity })

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { ActorRole, SessionActor } from '@auction/http'
+import type { PoolClient } from 'pg'
 import { otpAttemptLimits } from '../../../constants/auth-limits.js'
 import {
   millisecondsPerSecond,
@@ -154,11 +155,14 @@ export function createSessionService(
     }
   }
 
-  async function current(cookieHeader: string | undefined) {
+  async function current(
+    cookieHeader: string | undefined,
+    client?: PoolClient,
+  ) {
     const digest = digestFromCookie(cookieHeader, accessCookie)
 
     if (digest) {
-      return repository.findActiveSession(digest)
+      return repository.findActiveSession(digest, 'access', client)
     }
   }
 

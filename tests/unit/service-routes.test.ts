@@ -1,9 +1,66 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { buildApp as auctions } from '../../services/auctions/src/app.js'
+import { getPostgresPool } from '../../services/auctions/src/plugins/postgres.js'
 import { auctionLiveRoutes } from '../../services/auctions/src/routes/auction-live.routes.js'
 import { buildApp as deals } from '../../services/deals/src/app.js'
 import { auctionId, auctionPath } from '../fixture.js'
+
+test('seller routes distinguish temporary database failures from internal errors', async (context) => {
+  const app = auctions({
+    databaseUrl: 'postgres://test@127.0.0.1:5432/auctions',
+    emailChallenge: {
+      origin: 'https://auction.example',
+      secret: 'integration-test-secret-for-seller-routes',
+    },
+  })
+
+  context.after(() => app.close())
+  await app.ready()
+  const path = '/api/v1/me/seller-profile'
+  const headers = { cookie: '__Host-auction-session=' + 'a'.repeat(43) }
+  const pool = getPostgresPool(app)
+
+  for (const [error, statusCode, code] of [
+    [
+      Object.assign(new Error('database connection refused'), {
+        code: 'ECONNREFUSED',
+      }),
+      503,
+      'SERVICE_UNAVAILABLE',
+    ],
+    [
+      Object.assign(new Error('database shut down'), { code: '57P01' }),
+      503,
+      'SERVICE_UNAVAILABLE',
+    ],
+    [new Error('Query read timeout'), 503, 'SERVICE_UNAVAILABLE'],
+    [
+      Object.assign(new Error('database schema mismatch'), { code: '42P01' }),
+      500,
+      'INTERNAL_ERROR',
+    ],
+    [new TypeError('unexpected internal details'), 500, 'INTERNAL_ERROR'],
+  ] as const) {
+    const query = context.mock.method(pool, 'query', async () => {
+      throw error
+    })
+
+    try {
+      const response = await app.inject({ url: path, headers })
+      assert.equal(response.statusCode, statusCode)
+      assert.match(
+        response.headers['content-type'] ?? '',
+        /^application\/problem\+json/,
+      )
+      assert.equal(response.headers['cache-control'], 'private, no-store')
+      assert.equal(response.json().code, code)
+      assert.ok(!response.body.includes(error.message))
+    } finally {
+      query.mock.restore()
+    }
+  }
+})
 
 test('both HTTP services reject malformed JSON bodies without modifying them', async (context) => {
   for (const buildApp of [auctions, deals]) {

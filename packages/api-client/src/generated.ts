@@ -410,7 +410,7 @@ export interface paths {
          * Создать или обновить профиль продавца
          * @description Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля, при первом создании отсутствует. Изменение проверяемых данных отправляет профиль на проверку.
          *
-         *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+         *     Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней операции. Для сравнения сервер удаляет пробельные символы по краям имени и телефона, а UUID города приводит к нижнему регистру. Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
         put: operations["replaceSellerProfile"];
         post?: never;
@@ -1097,7 +1097,7 @@ export interface paths {
          * Зафиксировать проверку продавца
          * @description Редактор с действующей MFA-сессией. Решение относится к указанной версии профиля. При отказе и запросе уточнения требуется причина.
          *
-         *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+         *     Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней операции. Для сравнения сервер удаляет пробельные символы по краям причины решения. Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
         post: operations["reviewSeller"];
         delete?: never;
@@ -3941,7 +3941,6 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -3998,7 +3997,6 @@ export interface operations {
             412: components["responses"]["PreconditionFailed"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -5283,7 +5281,6 @@ export interface operations {
             400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -5316,7 +5313,6 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -5378,7 +5374,6 @@ export interface operations {
             412: components["responses"]["PreconditionFailed"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

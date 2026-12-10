@@ -152,6 +152,18 @@ try {
     { kind: 'keyReused' },
   )
 
+  const legacy = { ...command, key: randomUUID(), body: { name: ' Lot ' } }
+  const legacyResult = await commands.run(legacy)
+  assert.deepEqual(
+    await commands.run({
+      ...legacy,
+      body: { name: 'Lot' },
+      legacyBody: legacy.body,
+      execute: notExecuted,
+    }),
+    { kind: 'replayed', resultRef: legacyResult.resultRef },
+  )
+
   const nullableArrayCommand = { ...command, key: randomUUID(), body: [null] }
   const nullableArrayResult = await commands.run(nullableArrayCommand)
   assert.deepEqual(
