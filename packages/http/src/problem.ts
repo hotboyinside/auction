@@ -4,10 +4,18 @@ import {
 } from '@auction/api-client/error-codes'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
+export const internalApiErrorCodes = {
+  serviceAuthFailed: 'SERVICE_AUTH_FAILED',
+} as const
+
+type ProblemCode =
+  | ApiErrorCode
+  | (typeof internalApiErrorCodes)[keyof typeof internalApiErrorCodes]
+
 export class HttpProblem extends Error {
   constructor(
     readonly statusCode: number,
-    readonly code: ApiErrorCode,
+    readonly code: ProblemCode,
     title: string,
     options?: ErrorOptions,
   ) {

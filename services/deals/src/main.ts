@@ -13,6 +13,7 @@ const pool = config.databaseUrl
   : undefined
 
 const app = buildApp({
+  identity: config.identity,
   logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
   isReady: async () => {
     if (!pool) {

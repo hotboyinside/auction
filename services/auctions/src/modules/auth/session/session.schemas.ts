@@ -1,3 +1,5 @@
+import { actorRoles } from '@auction/http'
+
 export const challengeParams = {
   type: 'object',
   properties: { challengeId: { type: 'string', format: 'uuid' } },
@@ -17,7 +19,7 @@ export const sessionResponse = {
     userId: { type: 'string', format: 'uuid' },
     roles: {
       type: 'array',
-      items: { type: 'string', enum: ['buyer', 'seller', 'editor'] },
+      items: { type: 'string', enum: actorRoles },
     },
     csrfToken: { type: 'string', minLength: 1, maxLength: 300 },
     returnTo: {

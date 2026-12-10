@@ -7,12 +7,13 @@ import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
 import { otpDeliveryRoutes } from './routes/otp-delivery.routes.js'
 import { mailRelay } from './plugins/mail-relay.js'
+import { identityRoutes } from './routes/identity.routes.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
     Pick<
       ReturnType<typeof readConfig>,
-      'databaseUrl' | 'fixtureEnabled' | 'emailChallenge' | 'mail'
+      'databaseUrl' | 'fixtureEnabled' | 'emailChallenge' | 'mail' | 'identity'
     >
   >
 
@@ -21,6 +22,7 @@ export function buildApp({
   fixtureEnabled,
   emailChallenge,
   mail,
+  identity,
   ...options
 }: AuctionsAppOptions = {}) {
   const app = createHttpApp('auctions', {
@@ -47,6 +49,10 @@ export function buildApp({
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
     app.register(sessionRoutes, emailChallenge)
+
+    if (identity) {
+      app.register(identityRoutes, { ...emailChallenge, ...identity })
+    }
 
     if (mail) {
       app.register(otpDeliveryRoutes, {

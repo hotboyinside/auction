@@ -6,6 +6,8 @@ export type Session = {
   id: string
   userId: string
   expiresAt: Date
+  isSeller: boolean
+  hasEditorMfa: boolean
 }
 
 export type SessionTokens = {
@@ -34,8 +36,14 @@ type Challenge = {
 
 type NewSession = Pick<Session, 'id' | 'expiresAt'>
 
-const sessionProjection =
-  'sessions.id, sessions.account_id AS "userId", sessions.expires_at AS "expiresAt"'
+type EditorIdentity = { invitationId: string; assertionId: string }
+
+const sessionProjection = `
+  sessions.id, sessions.account_id AS "userId", sessions.expires_at AS "expiresAt",
+  EXISTS (SELECT FROM auctions.accounts
+           WHERE id = sessions.account_id AND seller_approved_at IS NOT NULL) AS "isSeller",
+  EXISTS (SELECT FROM auctions.editor_invitations
+           WHERE id = sessions.editor_invitation_id AND revoked_at IS NULL) AS "hasEditorMfa"`
 
 const activeSession =
   'sessions.revoked_at IS NULL AND sessions.expires_at > clock_timestamp()'
@@ -80,8 +88,86 @@ async function revoke(client: Pool | PoolClient, sessionId: string) {
   )
 }
 
+async function createSession(
+  client: PoolClient,
+  email: string,
+  { id, expiresAt }: NewSession,
+  tokens: NewTokens,
+  editor?: EditorIdentity,
+) {
+  await client.query(
+    'INSERT INTO auctions.accounts (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
+    [randomUUID(), email],
+  )
+
+  const { rowCount } = await client.query(
+    `INSERT INTO auctions.sessions (id, account_id, expires_at, editor_invitation_id, editor_assertion_id)
+       SELECT $1, id, $2, $4, $5 FROM auctions.accounts WHERE email = $3
+       ON CONFLICT (editor_assertion_id) DO NOTHING`,
+    [
+      id,
+      expiresAt,
+      email,
+      editor?.invitationId ?? null,
+      editor?.assertionId ?? null,
+    ],
+  )
+
+  if (rowCount !== 1) {
+    return
+  }
+
+  await insertTokens(client, id, tokens)
+
+  const {
+    rows: [session],
+  } = await client.query<Session>(
+    `SELECT ${sessionProjection} FROM auctions.sessions WHERE sessions.id = $1`,
+    [id],
+  )
+
+  if (!session) {
+    throw new Error('PostgreSQL did not create the session')
+  }
+
+  return session
+}
+
 export function createSessionRepository(pool: Pool) {
   return {
+    async withEditorInvitation<T>(
+      email: string,
+      assertionId: string,
+      operation: (input: {
+        now: Date
+        issue: (
+          session: NewSession,
+          tokens: NewTokens,
+        ) => Promise<Session | undefined>
+      }) => Promise<T>,
+    ) {
+      return withTransaction(pool, async (client) => {
+        const {
+          rows: [invitation],
+        } = await client.query<{ id: string }>(
+          'SELECT id FROM auctions.editor_invitations WHERE email = $1 AND revoked_at IS NULL',
+          [email],
+        )
+
+        if (!invitation) {
+          return
+        }
+
+        return operation({
+          now: await databaseTime(client),
+          issue: (session, tokens) =>
+            createSession(client, email, session, tokens, {
+              invitationId: invitation.id,
+              assertionId,
+            }),
+        })
+      })
+    },
     async withChallenge<T>(
       challengeId: string,
       guestId: string,
@@ -129,29 +215,21 @@ export function createSessionRepository(pool: Pool) {
               return { ...session, tokens: await findCurrentTokens(client, id) }
             }
           },
-          async createSession(email, { id, expiresAt }, tokens) {
-            await client.query(
-              'INSERT INTO auctions.accounts (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
-              [randomUUID(), email],
-            )
-
-            const {
-              rows: [session],
-            } = await client.query<Session>(
-              `INSERT INTO auctions.sessions (id, account_id, expires_at)
-                 SELECT $1, id, $2 FROM auctions.accounts WHERE email = $3
-               RETURNING id, account_id AS "userId", expires_at AS "expiresAt"`,
-              [id, expiresAt, email],
+          createSession: async (email, newSession, tokens) => {
+            const session = await createSession(
+              client,
+              email,
+              newSession,
+              tokens,
             )
 
             if (!session) {
               throw new Error('PostgreSQL did not create the session')
             }
 
-            await insertTokens(client, id, tokens)
             await client.query(
               'UPDATE auctions.email_challenges SET session_id = $1 WHERE id = $2',
-              [id, challengeId],
+              [session.id, challengeId],
             )
 
             return session

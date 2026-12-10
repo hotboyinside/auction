@@ -2,6 +2,7 @@ import {
   readBoolean,
   readNodeEnv,
   readPort,
+  readServiceToken,
   readString,
   readUrl,
 } from '@auction/env'
@@ -70,5 +71,34 @@ export function readConfig(env: Env = process.env) {
 
   const mail = brokerUrl && token ? { brokerUrl, token } : undefined
 
-  return { host, port, databaseUrl, fixtureEnabled, emailChallenge, mail }
+  const dealsToken = readServiceToken(env, 'AUCTIONS_DEALS_AUTH_TOKEN')
+  const localEditorSecret = env.AUCTIONS_LOCAL_IDP_SECRET
+
+  if (dealsToken && !emailChallenge) {
+    throw new Error('AUCTIONS_DEALS_AUTH_TOKEN requires email authentication')
+  }
+
+  if (
+    localEditorSecret !== undefined &&
+    (!fixtureEnabled || !emailChallenge || localEditorSecret.trim().length < 32)
+  ) {
+    throw new Error(
+      'AUCTIONS_LOCAL_IDP_SECRET requires local fixtures, email authentication and at least 32 characters',
+    )
+  }
+
+  const identity =
+    dealsToken || localEditorSecret
+      ? { dealsToken, localEditorSecret }
+      : undefined
+
+  return {
+    host,
+    port,
+    databaseUrl,
+    fixtureEnabled,
+    emailChallenge,
+    mail,
+    identity,
+  }
 }

@@ -20,6 +20,19 @@ export function readString(env: Env, key: string, fallback: string): string {
   return value
 }
 
+export function readServiceToken(env: Env, key: string): string | undefined {
+  const token = env[key]
+
+  if (
+    token !== undefined &&
+    (token.length < 32 || /[^A-Za-z0-9_-]/.test(token))
+  ) {
+    throw new Error(key + ' must contain at least 32 Base64URL characters')
+  }
+
+  return token
+}
+
 export function readPort(env: Env, key: string, fallback: number): number {
   const raw = env[key]
 

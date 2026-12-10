@@ -1,11 +1,21 @@
 import Fastify from 'fastify'
 import type { FastifyServerOptions } from 'fastify'
-import { HttpProblem, installProblemHandlers } from './problem.js'
+import { installProblemHandlers } from './problem.js'
 import { healthRoutes } from './health.routes.js'
 import type { HealthOptions } from './health.routes.js'
 
 export type { JsonSchemaToTsProvider } from '@fastify/type-provider-json-schema-to-ts'
-export { HttpProblem }
+export { HttpProblem, internalApiErrorCodes } from './problem.js'
+export {
+  actorRoles,
+  requireActorRole,
+  requireResourceOwner,
+  requireSessionActor,
+  sessionIntrospectionPath,
+  type ActorRole,
+  type SessionActor,
+  type SessionIntent,
+} from './authorization.js'
 
 export type HttpAppOptions = {
   isReady?: HealthOptions['isReady']

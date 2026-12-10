@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import type { ActorRole, SessionActor } from '@auction/http'
 import { otpAttemptLimits } from '../../../constants/auth-limits.js'
 import {
   millisecondsPerSecond,
@@ -91,10 +92,26 @@ export function createSessionService(
     return hmac(secret, 'session-csrf:' + id).toString('base64url')
   }
 
+  function actor(session: Session): SessionActor {
+    const roles: ActorRole[] = ['buyer']
+
+    if (session.isSeller) {
+      roles.push('seller')
+    }
+
+    if (session.hasEditorMfa) {
+      roles.push('editor')
+    }
+
+    return { userId: session.userId, roles, hasEditorMfa: session.hasEditorMfa }
+  }
+
   function view(session: Session, returnTo: string | null) {
+    const { userId, roles } = actor(session)
+
     return {
-      userId: session.userId,
-      roles: ['buyer'] as const,
+      userId,
+      roles,
       csrfToken: csrfFor(session.id),
       returnTo,
     }
@@ -145,7 +162,36 @@ export function createSessionService(
     }
   }
 
+  function hasValidCsrf(session: Session, csrf: string | undefined) {
+    return (
+      typeof csrf === 'string' && equalCredentials(csrf, csrfFor(session.id))
+    )
+  }
+
   return {
+    async issueEditorSession(
+      email: string,
+      assertionId: string,
+      assertionDeadline: number,
+    ) {
+      return repository.withEditorInvitation(
+        email,
+        assertionId,
+        async ({ now, issue }) => {
+          if (assertionDeadline <= now.getTime()) {
+            return
+          }
+
+          const expiresAt = new Date(now.getTime() + sessionTiming.lifetimeMs)
+          const tokens = newTokens(now, expiresAt, null)
+          const session = await issue({ id: randomUUID(), expiresAt }, tokens)
+
+          if (session?.hasEditorMfa) {
+            return confirmed(session, null, tokens)
+          }
+        },
+      )
+    },
     async confirm(challengeId: string, guestId: string, code: string) {
       return repository.withChallenge(
         challengeId,
@@ -255,8 +301,10 @@ export function createSessionService(
       }
     },
     view,
+    actor,
+    hasValidCsrf,
     async end(session: Session, csrf: string | undefined) {
-      if (!csrf || !equalCredentials(csrf, csrfFor(session.id))) {
+      if (!hasValidCsrf(session, csrf)) {
         return false
       }
 

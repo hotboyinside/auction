@@ -28,6 +28,10 @@ export const sessionTiming = {
   lifetimeMs: 7 * hoursPerDay * secondsPerHour * millisecondsPerSecond,
 } as const
 
+export const localIdentityTiming = {
+  assertionLifetimeMs: millisecondsPerMinute,
+} as const
+
 export const postgresTimeouts = {
   connectionMs: 2_500,
   queryMs: 2_500,

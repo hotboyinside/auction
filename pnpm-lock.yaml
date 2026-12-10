@@ -305,6 +305,9 @@ importers:
 
   services/deals:
     dependencies:
+      '@auction/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@auction/env':
         specifier: workspace:*
         version: link:../../packages/env

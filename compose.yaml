@@ -75,6 +75,8 @@ services:
       AUCTIONS_AUTH_SECRET: ${AUCTIONS_AUTH_SECRET:-local-auction-auth-secret-development-only}
       AUCTIONS_RABBIT_URL: amqp://auctions:local-rabbit-auctions@rabbitmq/auction
       AUCTIONS_MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}
+      AUCTIONS_DEALS_AUTH_TOKEN: ${AUCTION_DEALS_AUTH_TOKEN:-local-auction-deals-auth-token-development-only}
+      AUCTIONS_LOCAL_IDP_SECRET: ${AUCTIONS_LOCAL_IDP_SECRET:-local-auction-editor-idp-secret-development-only}
     depends_on:
       fixture: { condition: service_completed_successfully }
     healthcheck:
@@ -133,6 +135,8 @@ services:
     environment:
       DEALS_HOST: 0.0.0.0
       DEALS_DATABASE_URL: postgres://deals_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/deals
+      DEALS_AUCTIONS_ORIGIN: http://auctions:3001
+      DEALS_AUCTIONS_AUTH_TOKEN: ${AUCTION_DEALS_AUTH_TOKEN:-local-auction-deals-auth-token-development-only}
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:

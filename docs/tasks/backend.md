@@ -145,7 +145,7 @@
 
 Локальный контракт приглашения, MFA редактора и интроспекция сессии/CSRF нужны для M2. Используй имитатор IdP. Реального поставщика подключай после G-IDP для платного пилота. Владелец ресурса проверяет своё право доступа и роли покупателя, продавца, редактора. Роль редактора не выдаётся покупательским OTP.
 
-**Компоненты и предполагаемые пути** — `services/auctions/src/modules/auth/editor/`, `services/deals/src/modules/auth/`, `infra/identity/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
+**Компоненты** — `services/auctions/src/modules/auth/identity/`, `services/auctions/src/modules/auth/editor/`, `services/deals/src/modules/auth/`, `infra/identity/`. [Внутренний контракт и локальный вход](../runbooks/local.md#доступ-редактора-и-проверка-сессии-между-сервисами)
 
 <a id="back-003-критерии-приёмки"></a>
 
@@ -157,8 +157,7 @@
 
 ### Проверка
 
-- `pnpm test:integration authorization-matrix`
-- `pnpm test:integration editor-mfa`
+- `pnpm exec node --import tsx --test tests/integration/identity-access.test.ts` на локальном Compose с HTTPS.
 
 <a id="back-003-параллельность"></a>
 

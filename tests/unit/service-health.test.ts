@@ -110,6 +110,100 @@ test('production email login requires both mail relay settings', () => {
   )
 })
 
+test('editor simulator is local and inter-service authorization requires a credential pair', () => {
+  const token = 'test-identity-token-with-more-than-thirty-two-characters'
+
+  assert.throws(
+    () =>
+      readAuctionsConfig({
+        NODE_ENV: 'production',
+        AUCTIONS_DATABASE_URL: 'postgres://localhost/auctions',
+        AUCTIONS_LOCAL_IDP_SECRET: token,
+      }),
+    /AUCTIONS_LOCAL_IDP_SECRET/,
+  )
+  assert.throws(
+    () => readDealsConfig({ DEALS_AUCTIONS_ORIGIN: 'http://localhost:3001' }),
+    /DEALS_AUCTIONS_AUTH_TOKEN/,
+  )
+  assert.throws(
+    () =>
+      readDealsConfig({
+        NODE_ENV: 'production',
+        DEALS_DATABASE_URL: 'postgres://localhost/deals',
+        DEALS_AUCTIONS_ORIGIN: 'http://localhost:3001',
+        DEALS_AUCTIONS_AUTH_TOKEN: token,
+      }),
+    /DEALS_AUCTIONS_ORIGIN must be a URL with protocol https:/,
+  )
+})
+
+test('Deals requires an origin without credentials, path, query, or fragment', () => {
+  const readIdentityOrigin = (value: string) =>
+    readDealsConfig({
+      DEALS_AUCTIONS_ORIGIN: value,
+      DEALS_AUCTIONS_AUTH_TOKEN: 'test-identity-token-with-32-characters',
+    }).identity?.origin.origin
+
+  for (const invalid of [
+    'https://user:test-password@auctions.example.test',
+    'https://auctions.example.test/path',
+    'https://auctions.example.test/?query=1',
+    'https://auctions.example.test/#fragment',
+  ]) {
+    assert.throws(
+      () => readIdentityOrigin(invalid),
+      /^Error: DEALS_AUCTIONS_ORIGIN must contain only an HTTP origin$/,
+    )
+  }
+
+  assert.equal(
+    readIdentityOrigin('http://auctions:3001'),
+    'http://auctions:3001',
+  )
+  assert.equal(
+    readIdentityOrigin('https://auctions.example.test:8443/'),
+    'https://auctions.example.test:8443',
+  )
+})
+
+test('both services validate service credentials before constructing HTTP headers', () => {
+  const token = 'example-Service_token-with-32-characters'
+  const readAuctions = (value: string) =>
+    readAuctionsConfig({
+      AUCTIONS_DATABASE_URL: 'postgres://localhost/auctions',
+      AUCTIONS_WEB_ORIGIN: 'http://localhost:8080',
+      AUCTIONS_AUTH_SECRET: 'local-auth-secret-with-at-least-32-characters',
+      AUCTIONS_DEALS_AUTH_TOKEN: value,
+    })
+
+  const readDeals = (value: string) =>
+    readDealsConfig({
+      DEALS_AUCTIONS_ORIGIN: 'http://localhost:3001',
+      DEALS_AUCTIONS_AUTH_TOKEN: value,
+    })
+
+  for (const invalid of [
+    'too-short',
+    token + ' ',
+    token + '\n',
+    token + '\nextra',
+    token + 'я',
+  ]) {
+    assert.throws(
+      () => readAuctions(invalid),
+      /^Error: AUCTIONS_DEALS_AUTH_TOKEN must contain at least 32 Base64URL characters$/,
+    )
+    assert.throws(
+      () => readDeals(invalid),
+      /^Error: DEALS_AUCTIONS_AUTH_TOKEN must contain at least 32 Base64URL characters$/,
+    )
+  }
+
+  assert.equal(readAuctions(token).identity?.dealsToken, token)
+  assert.equal(readDeals(token).identity?.token, token)
+})
+
 test('auction fixture requires a local database and a valid boolean flag', () => {
   assert.equal(readAuctionsConfig({}).fixtureEnabled, false)
   assert.equal(
