@@ -1,0 +1,13 @@
+[default]
+region = us-east-1
+aws_access_key_id = auction-local-bootstrap
+aws_secret_access_key = auction-local-bootstrap-secret
+s3 =
+    addressing_style = path
+
+[profile auctions]
+region = us-east-1
+aws_access_key_id = auction-local-auctions
+aws_secret_access_key = auction-local-auctions-secret
+s3 =
+    addressing_style = path

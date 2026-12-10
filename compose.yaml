@@ -46,6 +46,42 @@ services:
     ports:
       - '127.0.0.1:${AUCTION_MAIL_PORT:-8025}:8025'
 
+  storage:
+    image: ${AUCTION_STORAGE_IMAGE:-chrislusf/seaweedfs:4.57}
+    command: ['mini', '-dir=/data', '-s3.config=/etc/seaweedfs/s3.json']
+    ports:
+      - '127.0.0.1:${AUCTION_STORAGE_PORT:-8333}:8333'
+    volumes:
+      - storage-data:/data
+      - ./infra/storage/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '-q',
+          '-O',
+          '/dev/null',
+          'http://127.0.0.1:8333/healthz',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  storage-init:
+    image: ${AUCTION_STORAGE_CLI_IMAGE:-amazon/aws-cli:2.27.49}
+    entrypoint: ['/bin/sh', '/storage/init.sh']
+    environment:
+      AWS_CONFIG_FILE: /storage/aws-config
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_MAX_ATTEMPTS: '1'
+      AWS_PAGER: ''
+      S3_ENDPOINT: http://storage:8333
+    volumes:
+      - ./infra/storage:/storage:ro
+    depends_on:
+      storage: { condition: service_healthy }
+
   fixture:
     image: postgres:18
     environment:
@@ -186,3 +222,4 @@ services:
 volumes:
   postgres-data:
   rabbitmq-data:
+  storage-data:

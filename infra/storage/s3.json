@@ -1,0 +1,29 @@
+{
+  "identities": [
+    {
+      "name": "bootstrap",
+      "credentials": [
+        {
+          "accessKey": "auction-local-bootstrap",
+          "secretKey": "auction-local-bootstrap-secret"
+        }
+      ],
+      "actions": ["Admin"]
+    },
+    {
+      "name": "auctions",
+      "credentials": [
+        {
+          "accessKey": "auction-local-auctions",
+          "secretKey": "auction-local-auctions-secret"
+        }
+      ],
+      "actions": [
+        "Read:auction-private",
+        "Write:auction-private",
+        "Read:auction-public",
+        "Write:auction-public"
+      ]
+    }
+  ]
+}

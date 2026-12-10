@@ -104,6 +104,33 @@ AUCTION_TEST_ORIGIN=https://127.0.0.1:8443 NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_T
   pnpm exec node --import tsx --test tests/integration/seller-profile.test.ts
 ~~~
 
+## S3-хранилище для фото и вложений
+
+Общий `compose.yaml` запускает SeaweedFS с именованным томом и одноразовый контейнер `storage-init`. Он проверяет готовность S3, создаёт бакеты и добавляет синтетические файлы. Запуск только хранилища и его проверок:
+
+~~~sh
+docker compose up -d --wait storage-init
+docker compose wait storage-init
+AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/storage-acl.test.ts
+~~~
+
+AWS CLI в этом профиле обращается к локальному SeaweedFS. Аккаунт AWS и доступ к Amazon S3 для запуска не нужны. Docker скачивает два образа при первом запуске. Если Docker Hub недоступен, можно заранее загрузить те же образы через `docker load` или указать адреса доступного реестра в `AUCTION_STORAGE_IMAGE` и `AUCTION_STORAGE_CLI_IMAGE`.
+
+Внутренний адрес — `http://storage:8333`, адрес для ссылок с хоста — `http://127.0.0.1:8333`. Внешний порт можно поменять через `AUCTION_STORAGE_PORT`. Внутри профиля используется path-style S3 и регион `us-east-1`. При подписании для браузера сразу используйте внешний адрес, поскольку адрес участвует в подписи.
+
+В `auction-private` находятся тестовые черновик и файл претензии. Оба открываются по действующей подписи. Фото `/auction-public/photos/sample.png` читается анонимно, анонимная запись и просмотр списка объектов запрещены. Контейнер инициализации использует локальную учётку `bootstrap`. Приложению предназначена учётка `auctions` с правами на объекты двух бакетов. Для staging передайте сервису отдельные S3-учётные данные из хранилища секретов, внутренний адрес S3, внешний HTTPS-адрес для подписанных ссылок, регион и имена бакетов.
+
+Повторная инициализация сохраняет существующие объекты. Обычный `down` сохраняет том.
+
+~~~sh
+docker compose restart storage
+docker compose up -d --wait storage
+docker compose run --rm storage-init
+AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/storage-acl.test.ts
+~~~
+
+[INF-005](../tasks/infrastructure.md#inf-005) · [Образ SeaweedFS 4.57](https://github.com/seaweedfs/seaweedfs/releases/tag/4.57)
+
 ## Доставка кода по почте
 
 Обычный `docker compose up` запускает RabbitMQ, почтовый воркер и Mailpit. Письма с кодом можно открыть в Mailpit по адресу `http://127.0.0.1:8025`. Порт настраивается через `AUCTION_MAIL_PORT`. Сквозная проверка доставки и подтверждения сессии входит в запуск HTTPS-стенда выше.

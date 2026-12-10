@@ -33,11 +33,13 @@ jobs:
           echo "AUCTION_LOCAL_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
           echo "NODE_EXTRA_CA_CERTS=$tls_dir/cert.pem" >> "$GITHUB_ENV"
       - run: docker compose up --build -d --wait
+      - run: docker compose wait storage-init
       - run: pnpm test:integration
         env:
           AUCTION_TEST_ORIGIN: https://127.0.0.1:8443
           AUCTION_TEST_RABBITMQ: '1'
           AUCTION_TEST_MAIL: '1'
+          AUCTION_TEST_STORAGE: '1'
       - run: pnpm test:e2e
         env:
           AUCTION_TEST_TLS_ORIGIN: https://127.0.0.1:8443
