@@ -431,9 +431,9 @@ export interface paths {
         put?: never;
         /**
          * Загрузить фотографию или подтверждение
-         * @description Допущенный продавец для лота, покупатель или продавец заказа для материалов претензии. Проверка формата и размера до выдачи пригодного для привязки ID. Готовый файл может привязать только его владелец к допустимому типу ресурса.
+         * @description Допущенный продавец для лота, покупатель или продавец заказа для материалов претензии. Проверка формата и размера до выдачи пригодного для привязки ID. Готовый файл может привязать только его владелец к допустимому типу ресурса. Для listing_photo принимаются JPEG, PNG и WebP размером до 5 МиБ, не более 16 млн пикселей и с одним кадром. Анимированные PNG и WebP отклоняются. Допуск проверяется в действующей сессии. Один продавец может выполнять до двух загрузок одновременно, одна реплика — до четырёх. На приём multipart даётся до 30 секунд. Для claim_evidence требуется привязка к заказу и проверка права в сервисе «Сделки».
          *
-         *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409.
+         *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённый файл или назначение с тем же ключом — 409. Отпечаток вычисляется по байтам файла и назначению. При неопределённом исходе хранилища возвращается 202 с прежним ID. Клиент читает статус и при необходимости отправляет повтор с прежними ключом и файлом. Срок привязки фото — 24 часа.
          */
         post: operations["uploadAttachment"];
         delete?: never;
@@ -454,7 +454,7 @@ export interface paths {
         };
         /**
          * Получить результат проверки файла
-         * @description Только загрузивший файл участник. Прикрепить можно файл со статусом ready. Причину отклонения показываем общим сообщением без данных внутренних проверок.
+         * @description Только загрузивший файл участник. Прикрепить можно файл со статусом ready. Причину отклонения показываем общим сообщением без данных внутренних проверок. По истечении expiresAt непривязанный файл выдаётся как rejected и недоступен для новой привязки.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -4045,7 +4045,7 @@ export interface operations {
                     "application/json": components["schemas"]["UploadResult"];
                 };
             };
-            /** @description Файл проверяется. */
+            /** @description Исход сохранения файла ещё уточняется. */
             202: {
                 headers: {
                     /** @description Секунды до следующей попытки. */
@@ -4059,8 +4059,64 @@ export interface operations {
             400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            /** @description Истёкло время приёма multipart. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "urn:auction:problem:upload_timeout",
+                     *       "title": "The upload took too long to receive",
+                     *       "status": 408,
+                     *       "code": "UPLOAD_TIMEOUT",
+                     *       "detail": "The upload took too long to receive",
+                     *       "requestId": "req-example"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
+            /** @description Неподдерживаемый Content-Type запроса. Для загрузки используйте multipart/form-data. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "urn:auction:problem:invalid_request",
+                     *       "title": "Request does not match the schema",
+                     *       "status": 415,
+                     *       "code": "INVALID_REQUEST",
+                     *       "detail": "Request does not match the schema",
+                     *       "requestId": "req-example"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Нарушен размер или формат файла либо изображение не декодируется в допустимых пределах. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "urn:auction:problem:upload_too_large",
+                     *       "title": "The upload exceeds the size limit",
+                     *       "status": 422,
+                     *       "code": "UPLOAD_TOO_LARGE",
+                     *       "detail": "The upload exceeds the size limit",
+                     *       "requestId": "req-example"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -4092,7 +4148,6 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

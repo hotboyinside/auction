@@ -1165,11 +1165,17 @@ paths:
       description: >-
         Допущенный продавец для лота, покупатель или продавец заказа для материалов претензии. Проверка формата
         и размера до выдачи пригодного для привязки ID. Готовый файл может привязать только его владелец к
-        допустимому типу ресурса.
+        допустимому типу ресурса. Для listing_photo принимаются JPEG, PNG и WebP размером до 5 МиБ,
+        не более 16 млн пикселей и с одним кадром. Анимированные PNG и WebP отклоняются.
+        Допуск проверяется в действующей сессии. Один продавец может выполнять до двух загрузок
+        одновременно, одна реплика — до четырёх. На приём multipart даётся до 30 секунд.
+        Для claim_evidence требуется привязка к заказу и проверка права в сервисе «Сделки».
 
 
-        Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
-        тело с тем же ключом — 409.
+        Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённый
+        файл или назначение с тем же ключом — 409. Отпечаток вычисляется по байтам файла и назначению.
+        При неопределённом исходе хранилища возвращается 202 с прежним ID. Клиент читает статус и при
+        необходимости отправляет повтор с прежними ключом и файлом. Срок привязки фото — 24 часа.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/Csrf"
@@ -1218,7 +1224,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UploadResult"
         "202":
-          description: Файл проверяется.
+          description: Исход сохранения файла ещё уточняется.
           headers:
             Retry-After:
               description: Секунды до следующей попытки.
@@ -1236,10 +1242,47 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "408":
+          description: Истёкло время приёма multipart.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:auction:problem:upload_timeout
+                title: The upload took too long to receive
+                status: 408
+                code: UPLOAD_TIMEOUT
+                detail: The upload took too long to receive
+                requestId: req-example
         "409":
           $ref: "#/components/responses/Conflict"
+        "415":
+          description: Неподдерживаемый Content-Type запроса. Для загрузки используйте multipart/form-data.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:auction:problem:invalid_request
+                title: Request does not match the schema
+                status: 415
+                code: INVALID_REQUEST
+                detail: Request does not match the schema
+                requestId: req-example
         "422":
-          $ref: "#/components/responses/ValidationFailed"
+          description: Нарушен размер или формат файла либо изображение не декодируется в допустимых пределах.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                type: urn:auction:problem:upload_too_large
+                title: The upload exceeds the size limit
+                status: 422
+                code: UPLOAD_TOO_LARGE
+                detail: The upload exceeds the size limit
+                requestId: req-example
         "429":
           $ref: "#/components/responses/RateLimited"
         "503":
@@ -1259,7 +1302,8 @@ paths:
       operationId: getUploadStatus
       description: >-
         Только загрузивший файл участник. Прикрепить можно файл со статусом ready. Причину отклонения показываем
-        общим сообщением без данных внутренних проверок.
+        общим сообщением без данных внутренних проверок. По истечении expiresAt непривязанный файл
+        выдаётся как rejected и недоступен для новой привязки.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -1284,8 +1328,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
-        "429":
-          $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /attachments/{attachmentId}:

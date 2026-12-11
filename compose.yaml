@@ -113,8 +113,13 @@ services:
       AUCTIONS_MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}
       AUCTIONS_DEALS_AUTH_TOKEN: ${AUCTION_DEALS_AUTH_TOKEN:-local-auction-deals-auth-token-development-only}
       AUCTIONS_LOCAL_IDP_SECRET: ${AUCTIONS_LOCAL_IDP_SECRET:-local-auction-editor-idp-secret-development-only}
+      AUCTIONS_S3_ENDPOINT: http://storage:8333
+      AUCTIONS_S3_PRIVATE_BUCKET: auction-private
+      AUCTIONS_S3_ACCESS_KEY_ID: auction-local-auctions
+      AUCTIONS_S3_SECRET_ACCESS_KEY: auction-local-auctions-secret
     depends_on:
       fixture: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
     healthcheck:
       test:
         [

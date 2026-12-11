@@ -131,6 +131,16 @@ AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/stor
 
 [INF-005](../tasks/infrastructure.md#inf-005) · [Образ SeaweedFS 4.57](https://github.com/seaweedfs/seaweedfs/releases/tag/4.57)
 
+### Проверка загрузки фото через API
+
+На локальном HTTPS-стенде с хранилищем запустите:
+
+~~~sh
+AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/upload-access.test.ts
+~~~
+
+Проверка создаёт продавца, одобряет его с тестовой MFA-сессии и отправляет фото через `POST /api/v1/uploads`. Клиент передаёт `purpose=listing_photo`, файл, ключ повтора и CSRF. В ответе сохраняется ID загрузки и срок привязки. Статус можно прочитать по `GET /api/v1/uploads/{uploadId}` с сессией владельца. Тест использует публичный адрес приложения из `AUCTION_TEST_ORIGIN` и локальный порт хранилища из `AUCTION_STORAGE_PORT`.
+
 ## Доставка кода по почте
 
 Обычный `docker compose up` запускает RabbitMQ, почтовый воркер и Mailpit. Письма с кодом можно открыть в Mailpit по адресу `http://127.0.0.1:8025`. Порт настраивается через `AUCTION_MAIL_PORT`. Сквозная проверка доставки и подтверждения сессии входит в запуск HTTPS-стенда выше.

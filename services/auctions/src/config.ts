@@ -92,6 +92,57 @@ export function readConfig(env: Env = process.env) {
       ? { dealsToken, localEditorSecret }
       : undefined
 
+  const storageEndpoint = readUrl(env, 'AUCTIONS_S3_ENDPOINT', [
+    'http:',
+    'https:',
+  ])
+
+  const storageAccessKey = env.AUCTIONS_S3_ACCESS_KEY_ID
+  const storageSecretKey = env.AUCTIONS_S3_SECRET_ACCESS_KEY
+  const storageBucket = env.AUCTIONS_S3_PRIVATE_BUCKET
+
+  if (
+    (storageEndpoint ||
+      storageAccessKey !== undefined ||
+      storageSecretKey !== undefined ||
+      storageBucket !== undefined) &&
+    (!storageEndpoint ||
+      !storageAccessKey?.trim() ||
+      !storageSecretKey?.trim() ||
+      !storageBucket?.trim() ||
+      !emailChallenge)
+  ) {
+    throw new Error(
+      'Uploads require AUCTIONS_S3_ENDPOINT, AUCTIONS_S3_ACCESS_KEY_ID, AUCTIONS_S3_SECRET_ACCESS_KEY, AUCTIONS_S3_PRIVATE_BUCKET and email authentication',
+    )
+  }
+
+  if (
+    storageEndpoint &&
+    (storageEndpoint.href !== storageEndpoint.origin + '/' ||
+      (isProduction && storageEndpoint.protocol !== 'https:'))
+  ) {
+    throw new Error(
+      'AUCTIONS_S3_ENDPOINT must be an origin and use HTTPS in production',
+    )
+  }
+
+  const uploadsStorage =
+    storageEndpoint && storageAccessKey && storageSecretKey && storageBucket
+      ? {
+          endpoint: storageEndpoint.origin,
+          region: readString(env, 'AUCTIONS_S3_REGION', 'us-east-1'),
+          bucket: storageBucket,
+          accessKeyId: storageAccessKey,
+          secretAccessKey: storageSecretKey,
+          forcePathStyle: readBoolean(
+            env,
+            'AUCTIONS_S3_FORCE_PATH_STYLE',
+            true,
+          ),
+        }
+      : undefined
+
   return {
     host,
     port,
@@ -100,5 +151,6 @@ export function readConfig(env: Env = process.env) {
     emailChallenge,
     mail,
     identity,
+    uploadsStorage,
   }
 }

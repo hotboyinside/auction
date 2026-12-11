@@ -12,6 +12,10 @@ export const apiErrorCodes = {
   serviceUnavailable: 'SERVICE_UNAVAILABLE',
   sessionRequired: 'SESSION_REQUIRED',
   stateConflict: 'STATE_CONFLICT',
+  uploadInvalidImage: 'UPLOAD_INVALID_IMAGE',
+  uploadTimeout: 'UPLOAD_TIMEOUT',
+  uploadTooLarge: 'UPLOAD_TOO_LARGE',
+  uploadUnsupportedType: 'UPLOAD_UNSUPPORTED_TYPE',
   validationFailed: 'VALIDATION_FAILED',
 } as const
 

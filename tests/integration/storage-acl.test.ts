@@ -1,39 +1,18 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
-const isStorageEnabled = process.env.AUCTION_TEST_STORAGE === '1'
-const publicOrigin =
-  'http://127.0.0.1:' + (process.env.AUCTION_STORAGE_PORT ?? '8333')
-
-const internalOrigin = 'http://storage:8333'
-
-function aws(origin: string, ...args: string[]) {
-  return execFileSync(
-    'docker',
-    [
-      'compose',
-      'run',
-      '--rm',
-      '--no-deps',
-      '--entrypoint',
-      'aws',
-      'storage-init',
-      '--profile',
-      'auctions',
-      '--endpoint-url',
-      origin,
-      ...args,
-    ],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15_000 },
-  ).trim()
-}
+import {
+  internalOrigin,
+  isStorageEnabled,
+  publicOrigin,
+  storageCli,
+} from '../storage-fixture.js'
 
 function presign(key: string, seconds: number) {
-  return aws(
+  return storageCli(
     publicOrigin,
     's3',
     'presign',
@@ -108,7 +87,7 @@ test(
     const key = 'drafts/test-' + randomUUID()
     const bucket = ['--bucket', 'auction-private']
     const object = [...bucket, '--key', key]
-    aws(
+    storageCli(
       internalOrigin,
       's3api',
       'put-object',
@@ -132,7 +111,7 @@ test(
       )
       assert.throws(
         () =>
-          aws(
+          storageCli(
             internalOrigin,
             's3api',
             'put-bucket-policy',
@@ -144,7 +123,7 @@ test(
         /AccessDenied/,
       )
     } finally {
-      aws(internalOrigin, 's3api', 'delete-object', ...object)
+      storageCli(internalOrigin, 's3api', 'delete-object', ...object)
     }
   },
 )
