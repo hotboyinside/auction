@@ -81,7 +81,7 @@ export function createUploadsService(
 
       let upload = await find(context.actorId, command.resultRef)
 
-      if (upload.isExpired) {
+      if (upload.isExpired && !upload.isAttached) {
         return expired()
       }
 
@@ -93,7 +93,7 @@ export function createUploadsService(
         upload = await markReady(context.actorId, upload.id)
       }
 
-      if (upload.isExpired) {
+      if (upload.isExpired && !upload.isAttached) {
         return expired()
       }
 
@@ -120,7 +120,10 @@ export function createUploadsService(
 
       return {
         ...view(upload),
-        status: upload.isExpired ? ('rejected' as const) : upload.status,
+        status:
+          upload.isExpired && !upload.isAttached
+            ? ('rejected' as const)
+            : upload.status,
       }
     },
   }

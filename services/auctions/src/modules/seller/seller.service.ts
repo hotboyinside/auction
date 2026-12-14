@@ -209,16 +209,6 @@ export function createSellerService(
               )
             }
 
-            if (
-              profile?.displayName === displayName &&
-              profile.phone === phone &&
-              profile.shippingCityId === shippingCityId
-            ) {
-              written = { profile, status: 200 }
-
-              return profile.id
-            }
-
             if (!profile) {
               const created = await repository.insert(
                 randomUUID(),
@@ -230,6 +220,27 @@ export function createSellerService(
               written = { profile: created, status: 201 }
 
               return created.id
+            }
+
+            const hasSameContact =
+              profile.displayName === displayName && profile.phone === phone
+
+            if (hasSameContact && profile.shippingCityId === shippingCityId) {
+              written = { profile, status: 200 }
+
+              return profile.id
+            }
+
+            if (hasSameContact && profile.status === 'approved') {
+              const updated = await repository.changeDefaultCity(
+                profile.id,
+                shippingCityId,
+                client,
+              )
+
+              written = { profile: updated, status: 200 }
+
+              return updated.id
             }
 
             const updated = await repository.replace(

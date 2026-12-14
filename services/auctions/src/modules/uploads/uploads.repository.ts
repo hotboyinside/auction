@@ -12,12 +12,14 @@ export type Upload = UploadInput & {
   status: 'processing' | 'ready'
   expiresAt: Date
   isExpired: boolean
+  isAttached: boolean
 }
 
 const projection = `
   id, purpose, content_type AS "contentType", byte_size AS "byteSize",
   content_sha256 AS digest, status, expires_at AS "expiresAt",
-  expires_at <= clock_timestamp() AS "isExpired"
+  expires_at <= clock_timestamp() AS "isExpired",
+  EXISTS (SELECT 1 FROM auctions.listing_photos p WHERE p.upload_id = u.id) AS "isAttached"
 `
 
 export function createUploadsRepository(pool: Pool) {
@@ -44,7 +46,7 @@ export function createUploadsRepository(pool: Pool) {
 
     async find(accountId: string, id: string) {
       const result = await pool.query<Upload>(
-        `SELECT ${projection} FROM auctions.uploads WHERE id = $1 AND account_id = $2`,
+        `SELECT ${projection} FROM auctions.uploads u WHERE id = $1 AND account_id = $2`,
         [id, accountId],
       )
 
@@ -53,7 +55,7 @@ export function createUploadsRepository(pool: Pool) {
 
     async markReady(accountId: string, id: string) {
       const result = await pool.query<Upload>(
-        `UPDATE auctions.uploads SET status = 'ready'
+        `UPDATE auctions.uploads u SET status = 'ready'
          WHERE id = $1 AND account_id = $2 AND status = 'processing'
            AND expires_at > clock_timestamp()
          RETURNING ${projection}`,

@@ -108,6 +108,18 @@ export function createSellerRepository(pool: Pool) {
       return result.rows[0]!
     },
 
+    async changeDefaultCity(id: string, cityId: string, client: PoolClient) {
+      const result = await client.query<SellerProfile>(
+        `UPDATE auctions.seller_profiles
+         SET shipping_city_id = $2, version = version + 1
+         WHERE id = $1
+         RETURNING ${profileFields}`,
+        [id, cityId],
+      )
+
+      return result.rows[0]!
+    },
+
     async replace(id: string, input: SellerInput, client: PoolClient) {
       const result = await client.query<SellerProfile>(
         `UPDATE auctions.seller_profiles

@@ -10,6 +10,8 @@ import { mailRelay } from './plugins/mail-relay.js'
 import { identityRoutes } from './routes/identity.routes.js'
 import { sellerRoutes } from './routes/seller.routes.js'
 import { uploadsRoutes } from './routes/uploads.routes.js'
+import { listingsRoutes } from './routes/listings.routes.js'
+import { createUploadsStorage } from './modules/uploads/uploads.storage.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
@@ -59,12 +61,21 @@ export function buildApp({
     app.register(sessionRoutes, emailChallenge)
     app.register(sellerRoutes, emailChallenge)
 
-    if (uploadsStorage) {
-      app.register(uploadsRoutes, {
+    app.register(async (scope) => {
+      const storage = uploadsStorage
+        ? createUploadsStorage(uploadsStorage)
+        : undefined
+
+      if (storage) {
+        scope.addHook('onClose', async () => storage.close())
+        scope.register(uploadsRoutes, { ...emailChallenge, storage })
+      }
+
+      scope.register(listingsRoutes, {
         ...emailChallenge,
-        storage: uploadsStorage,
+        storage,
       })
-    }
+    })
 
     if (identity) {
       app.register(identityRoutes, { ...emailChallenge, ...identity })

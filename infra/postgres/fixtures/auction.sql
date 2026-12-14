@@ -4,6 +4,11 @@ INSERT INTO auctions.shipping_cities (id, name) VALUES
     ('60000000-0000-4000-8000-000000000002', 'Казань')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO auctions.categories (id, name) VALUES
+    ('61000000-0000-4000-8000-000000000001', 'Коллекционные вещи'),
+    ('61000000-0000-4000-8000-000000000002', 'Антиквариат')
+ON CONFLICT (id) DO NOTHING;
+
 CREATE SCHEMA IF NOT EXISTS foundation;
 CREATE TABLE IF NOT EXISTS foundation.auction_snapshot (
     id uuid PRIMARY KEY,

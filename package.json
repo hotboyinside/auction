@@ -14,8 +14,9 @@
     "test:unit": "pnpm -r --filter './packages/*' build && node --import tsx --test 'tests/unit/*.test.ts'",
     "check:contract": "redocly lint docs/openapi.yaml && pnpm --filter @auction/api-client check:generated",
     "db:migrate": "docker compose run --rm migrate",
-    "test:integration": "node --import tsx --test 'tests/integration/*.test.ts'",
-    "test:e2e": "node --import tsx --test 'tests/e2e/*.test.ts'",
+    "test:integration": "sh tests/run-system.sh integration",
+    "test:e2e": "sh tests/run-system.sh e2e",
+    "test:system": "sh tests/run-system.sh",
     "format": "prettier --write apps services packages tests package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.mjs redocly.yaml compose.yaml .github/workflows"
   },
   "devDependencies": {

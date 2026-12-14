@@ -13,17 +13,14 @@ import {
   uploadStatus,
 } from '../modules/uploads/uploads.schemas.js'
 import { createUploadsService } from '../modules/uploads/uploads.service.js'
-import {
-  createUploadsStorage,
-  type UploadsStorageConfig,
-} from '../modules/uploads/uploads.storage.js'
+import type { createUploadsStorage } from '../modules/uploads/uploads.storage.js'
 import { getPostgresPool } from '../plugins/postgres.js'
 import { isPostgresUnavailable } from '../utils/postgres-errors.js'
 
 type UploadsRouteOptions = {
   origin: string
   secret: string
-  storage: UploadsStorageConfig
+  storage: ReturnType<typeof createUploadsStorage>
 }
 
 export const uploadsRoutes: FastifyPluginAsync<UploadsRouteOptions> = async (
@@ -31,18 +28,16 @@ export const uploadsRoutes: FastifyPluginAsync<UploadsRouteOptions> = async (
   config,
 ) => {
   const pool = getPostgresPool(app)
-  const storage = createUploadsStorage(config.storage)
   const controller = createUploadsController(
     createSessionService(createSessionRepository(pool), config.secret),
     createUploadsService(
       createUploadsRepository(pool),
       createIdempotentCommands(pool, 'auctions'),
-      storage,
+      config.storage,
     ),
     config,
   )
 
-  app.addHook('onClose', async () => storage.close())
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'private, no-store')
   })

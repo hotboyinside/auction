@@ -408,7 +408,7 @@ export interface paths {
         get: operations["getSellerProfile"];
         /**
          * Создать или обновить профиль продавца
-         * @description Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля, при первом создании отсутствует. Изменение проверяемых данных отправляет профиль на проверку.
+         * @description Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля, при первом создании отсутствует. Изменение имени или телефона снимает допуск до повторного одобрения. Смена только города по умолчанию сохраняет допуск одобренного продавца и обновляет версию профиля. Условия доставки в существующих заявках остаются прежними.
          *
          *     Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней операции. Для сравнения сервер удаляет пробельные символы по краям имени и телефона, а UUID города приводит к нижнему регистру. Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -509,7 +509,7 @@ export interface paths {
         put?: never;
         /**
          * Создать черновик лота
-         * @description Допущенный продавец. Создаёт черновик. Ссылки на фото привязаны к владельцу; города, цены, категория и упаковочные условия проверяются по правилам пилота.
+         * @description Допущенный продавец. Создаёт черновик. Ссылки на фото привязаны к владельцу. Категория и города должны присутствовать в справочниках, а цены и сроки — соответствовать схеме. Фотографии и города назначения не повторяются. Если shippingCityId опущен, при создании используется город профиля. Можно выбрать другой город пилота. Неизвестный город даёт 422 VALIDATION_FAILED. Смена города профиля не изменяет ранее созданную вещь.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409.
          */
@@ -538,12 +538,32 @@ export interface paths {
          */
         get: operations["getOwnListing"];
         /**
-         * Исправить черновик лота
-         * @description Допущенный продавец-владелец. Разрешено для черновика и заявки, возвращённой на уточнение. Для одобренной или выставленной вещи нужна операционная процедура изменения карточки.
+         * Изменить заявку или условия доставки до публикации
+         * @description Допущенный продавец-владелец передаёт все поля, включая город отправки вещи. В draft и changes_requested сохраняет правки без подачи. В submitted и approved до публикации разрешено изменить только shippingCityId и/или destinations. Сразу создаётся новая версия на проверке (submitted), повторный POST submissions не нужен. Любая другая правка или отсутствие изменений в этих двух статусах, а также правка в rejected или assigned дают 409 STATE_CONFLICT. Перестановка направлений с прежними ценами и сроками не считается изменением доставки. Неизвестный город даёт 422 VALIDATION_FAILED.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
         put: operations["replaceOwnListing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/listings/{listingId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Открыть закрытое фото заявки
+         * @description Только владелец заявки с действующей сессией. Возвращает изображение, если оно прикреплено к указанной заявке. Повторное чтение проверяет доступ и актуальную привязку.
+         */
+        get: operations["getOwnListingPhoto"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -565,7 +585,7 @@ export interface paths {
         put?: never;
         /**
          * Передать лот на проверку
-         * @description Допущенный продавец-владелец. Отправляет версию черновика на модерацию. Для повторной подачи после запроса уточнения нужна актуальная версия.
+         * @description Допущенный продавец-владелец. Отправляет версию черновика на модерацию. Для повторной подачи после запроса уточнения нужна актуальная версия. Запрос отправляется без тела. Используется сохранённый город вещи, который может отличаться от города в профиле.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -1153,6 +1173,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/editor/listings/{listingId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Открыть закрытое фото заявки
+         * @description Редактор с действующей MFA-сессией. Возвращает изображение, если оно прикреплено к указанной заявке. Повторное чтение проверяет доступ и актуальную привязку.
+         */
+        get: operations["getListingPhotoForReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/editor/listings/{listingId}/decisions": {
         parameters: {
             query?: never;
@@ -1167,7 +1207,7 @@ export interface paths {
         put?: never;
         /**
          * Зафиксировать результат модерации
-         * @description Редактор с действующей MFA-сессией. Можно подтвердить или исправить категорию при одобрении. Возврат на уточнение и отказ требуют причины.
+         * @description Редактор с действующей MFA-сессией. Можно подтвердить или исправить категорию при одобрении. Возврат на уточнение и отказ требуют причины. При утрате допуска продавца одобрение даёт 409 STATE_CONFLICT. При одобрении сервер заново проверяет город отправки и все города назначения. Если город отсутствует в справочнике, возвращается 422 VALIDATION_FAILED без записи решения. После правки доставки новое решение по старой версии даёт 412 RESOURCE_VERSION_CONFLICT. Возврат и отказ остаются доступны.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -1865,6 +1905,7 @@ export interface components {
         SaleProfileInput: {
             displayName: string;
             phone: string;
+            /** @description Город отправки по умолчанию для новых вещей. */
             shippingCityId: components["schemas"]["Id"];
             /** @constant */
             acceptsDispatchTerms: true;
@@ -1873,6 +1914,7 @@ export interface components {
             id: components["schemas"]["Id"];
             displayName: string;
             phone: string;
+            /** @description Город отправки по умолчанию для новых вещей. */
             shippingCityId: components["schemas"]["Id"];
             acceptsDispatchTerms: boolean;
             /** @enum {string} */
@@ -2054,7 +2096,11 @@ export interface components {
             priceMinor: components["schemas"]["AmountMinor"];
             estimatedDays: number;
         };
-        ListingInput: {
+        ListingInput: components["schemas"]["ListingCreateInput"] & {
+            shippingCityId: components["schemas"]["Id"];
+        };
+        /** @description Денежные поля передаются целыми числами в копейках. Дробные значения, в том числе те, которые округлились бы до целого при разборе JSON, дают 400 INVALID_REQUEST. Стартовая цена вместе с шагом ставки и стартовая цена вместе со стоимостью доставки по каждому маршруту должны быть не больше 9007199254740991 копейки. Превышение даёт 422 VALIDATION_FAILED. */
+        ListingCreateInput: {
             title: string;
             description: string;
             condition: string;
@@ -2066,7 +2112,8 @@ export interface components {
             startPriceMinor: number;
             /** @description Копейки RUB. */
             bidStepMinor: number;
-            shippingCityId: components["schemas"]["Id"];
+            /** @description Город отправки вещи. При создании без этого поля используется город профиля. */
+            shippingCityId?: components["schemas"]["Id"];
             destinations: components["schemas"]["ListingDestination"][];
         };
         Listing: {
@@ -2754,6 +2801,37 @@ export interface components {
                  *       "status": 403,
                  *       "code": "FORBIDDEN",
                  *       "detail": "A valid origin is required.",
+                 *       "requestId": "req-example"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Изображение из закрытой заявки. */
+        PrivateListingPhoto: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        /** @description Неподдерживаемый Content-Type запроса. Для JSON-тела используйте application/json. */
+        UnsupportedJsonMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "urn:auction:problem:invalid_request",
+                 *       "title": "Request does not match the schema",
+                 *       "status": 415,
+                 *       "code": "INVALID_REQUEST",
+                 *       "detail": "Request does not match the schema",
                  *       "requestId": "req-example"
                  *     }
                  */
@@ -4227,7 +4305,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ListingInput"];
+                "application/json": components["schemas"]["ListingCreateInput"];
             };
         };
         responses: {
@@ -4261,6 +4339,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
@@ -4341,10 +4420,31 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             412: components["responses"]["PreconditionFailed"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getOwnListingPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: components["schemas"]["Id"];
+                photoId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PrivateListingPhoto"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     submitListing: {
@@ -4394,6 +4494,25 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             412: components["responses"]["PreconditionFailed"];
+            /** @description Неподдерживаемый Content-Type. Отправьте запрос без тела. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "urn:auction:problem:invalid_request",
+                     *       "title": "Request does not match the schema",
+                     *       "status": 415,
+                     *       "code": "INVALID_REQUEST",
+                     *       "detail": "Request does not match the schema",
+                     *       "requestId": "req-example"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["RateLimited"];
@@ -5501,6 +5620,26 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    getListingPhotoForReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: components["schemas"]["Id"];
+                photoId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PrivateListingPhoto"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            503: components["responses"]["PrivateServiceUnavailable"];
+        };
+    };
     reviewListing: {
         parameters: {
             query?: never;
@@ -5552,6 +5691,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             412: components["responses"]["PreconditionFailed"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["RateLimited"];

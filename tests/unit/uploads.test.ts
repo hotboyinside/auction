@@ -37,6 +37,7 @@ test('upload status reconciles a stored object after a lost response and replay 
         status: 'processing',
         expiresAt: new Date('2026-12-11T00:00:00Z'),
         isExpired: false,
+        isAttached: false,
       }
     },
     async find(owner: string, id: string) {

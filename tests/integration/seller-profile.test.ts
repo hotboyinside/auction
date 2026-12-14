@@ -1,32 +1,18 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { once } from 'node:events'
-import { createInterface } from 'node:readline'
 import test from 'node:test'
-import { setTimeout as delay } from 'node:timers/promises'
-import type { components } from '@auction/api-client'
+import type { components } from '../../packages/api-client/src/types.js'
 import {
   loginAsEditor,
-  loginWithCode,
+  createBuyerSession,
   updateIdentityFixture,
   type TestSession,
 } from '../auth-fixture.js'
 import { origin } from '../fixture.js'
+import { reviewDuringAccountChange } from '../seller-fixture.js'
 
 const ownPath = '/api/v1/me/seller-profile'
 const editorPath = '/api/v1/editor/seller-profiles'
-const appPsql = [
-  'compose',
-  'exec',
-  '-T',
-  'postgres',
-  'sh',
-  '-ec',
-  'PGPASSWORD="$AUCTION_DB_APP_PASSWORD" exec psql -w -XAtq -h 127.0.0.1 -U auctions_app -d auctions -v ON_ERROR_STOP=1 "$@"',
-  'psql',
-]
-
 const initial = {
   displayName: 'Продавец',
   phone: '+70000000000',
@@ -102,84 +88,36 @@ test(
       "INSERT INTO auctions.editor_invitations (id, email) VALUES (gen_random_uuid(), :'email');",
     )
     const editor = loginAsEditor(editorEmail)
-    const owner = await loginWithCode(randomUUID() + '@example.test')
+    const owner = createBuyerSession()
     const created = await profile(
       await write(ownPath, 'PUT', owner, initial, randomUUID()),
       201,
     )
 
-    const lock = spawn('docker', [...appPsql, '-v', 'owner=' + owner.userId], {
-      stdio: ['pipe', 'pipe', 'inherit'],
-      timeout: 8_000,
-    })
+    const review = await reviewDuringAccountChange(
+      owner.userId,
+      () =>
+        write(
+          editorPath + '/' + created.body.id + '/decisions',
+          'POST',
+          editor,
+          { decision: 'approve' },
+          randomUUID(),
+          created.etag,
+        ),
+      () =>
+        updateIdentityFixture(
+          editorEmail,
+          "UPDATE auctions.editor_invitations SET revoked_at = clock_timestamp() WHERE email = :'email';",
+        ),
+    )
 
-    const exited = once(lock, 'exit')
-    const lines = createInterface({ input: lock.stdout })
-    let review: Promise<Response> | undefined
-
-    try {
-      const locked = once(lines, 'line')
-      lock.stdin.write(
-        "BEGIN;\nSELECT id FROM auctions.accounts WHERE id = :'owner' FOR NO KEY UPDATE \\gset\nSELECT pg_backend_pid();\n",
-      )
-      const pid = await Promise.race([
-        locked.then(([line]) => String(line)),
-        exited.then(() => ''),
-      ])
-
-      assert.match(pid, /^\d+$/)
-
-      review = write(
-        editorPath + '/' + created.body.id + '/decisions',
-        'POST',
-        editor,
-        { decision: 'approve' },
-        randomUUID(),
-        created.etag,
-      )
-      let isWaiting = false
-
-      for (let attempt = 0; attempt < 20 && !isWaiting; attempt++) {
-        const blocking = execFileSync(
-          'docker',
-          [...appPsql, '-v', 'blocker=' + pid],
-          {
-            input:
-              "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE usename = current_user AND :'blocker'::int = ANY(pg_blocking_pids(pid)));",
-            encoding: 'utf8',
-            timeout: 2_000,
-          },
-        )
-
-        isWaiting = blocking.trim() === 't'
-
-        if (!isWaiting) {
-          await delay(25)
-        }
-      }
-
-      assert.ok(isWaiting, 'The review should be waiting for the account lock')
-      updateIdentityFixture(
-        editorEmail,
-        "UPDATE auctions.editor_invitations SET revoked_at = clock_timestamp() WHERE email = :'email';",
-      )
-      lock.stdin.end('COMMIT;\n')
-      assert.equal((await exited)[0], 0)
-      await problem(await review, 403, 'FORBIDDEN')
-      assert.deepEqual(
-        (await profile(await get(ownPath, owner), 200)).body,
-        created.body,
-      )
-      assert.deepEqual(await roles(owner), ['buyer'])
-    } finally {
-      if (!lock.stdin.destroyed && !lock.stdin.writableEnded) {
-        lock.stdin.end('ROLLBACK;\n')
-      }
-
-      await exited
-      await review?.catch(() => undefined)
-      lines.close()
-    }
+    await problem(review, 403, 'FORBIDDEN')
+    assert.deepEqual(
+      (await profile(await get(ownPath, owner), 200)).body,
+      created.body,
+    )
+    assert.deepEqual(await roles(owner), ['buyer'])
   },
 )
 
@@ -193,8 +131,8 @@ test(
       "INSERT INTO auctions.editor_invitations (id, email) VALUES (gen_random_uuid(), :'email');",
     )
     const editor = loginAsEditor(editorEmail)
-    const owner = await loginWithCode(randomUUID() + '@example.test')
-    const other = await loginWithCode(randomUUID() + '@example.test')
+    const owner = createBuyerSession()
+    const other = createBuyerSession()
     await problem(await get(ownPath), 401, 'SESSION_REQUIRED')
     await problem(await get(ownPath, owner), 404, 'NOT_FOUND')
     await problem(await get(editorPath, owner), 403, 'FORBIDDEN')

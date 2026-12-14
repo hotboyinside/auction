@@ -22,12 +22,17 @@ pnpm format:check
 pnpm typecheck
 pnpm check:contract
 pnpm test:unit
-pnpm test:integration
 pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm test:system
 ~~~
 
-Интеграционный и браузерный тесты меняют локальную фикстуру. Для отдельного прогона задай уникальный `COMPOSE_PROJECT_NAME`, свободные `AUCTION_WEB_PORT` и `AUCTION_MAIL_PORT`, а для тестов укажи соответствующие `AUCTION_TEST_ORIGIN` и `AUCTION_TEST_MAIL_ORIGIN`. Запускай наборы тестов последовательно. Локальные настройки приведены в `.env.example`. Веб и Mailpit опубликованы на loopback. PostgreSQL и AMQP доступны внутри сети Compose.
+Команда `pnpm test:system` последовательно запускает интеграционные и браузерные проверки на одном временном HTTPS-стенде. Для отдельных наборов есть `pnpm test:integration` и `pnpm test:e2e`. Для запуска нужны Docker Compose, sh и OpenSSL с поддержкой `-addext`. Для браузерных тестов нужен Chromium от Playwright.
+
+Каждый вызов [скрипта](../../tests/run-system.sh) создаёт отдельный Compose-проект со свободными портами, сертификатом и собственными томами. Интеграционные тесты включают RabbitMQ, Mailpit и SeaweedFS. По завершении, в том числе при ошибке теста, скрипт убирает тестовый проект с томами. Локальный стенд можно оставить включённым. Лимит выдачи OTP сохраняется, счётчики предыдущего прогона остаются в пределах его БД.
+
+Для тестов профиля продавца, загрузок и заявок [фикстура покупателя](../../tests/integration/fixtures/buyer-identity.mjs) создаёт одноразовый код в отдельной области учёта и подтверждает его штатным сервисом сессий. Письмо не отправляется, общий лимит IP стенда не расходуется. Проверки самого входа, доставки писем и браузерные сценарии используют публичный маршрут с обычными лимитами.
+
+Для проверки конкретного файла на уже запущенном стенде используйте команды `pnpm exec node` из разделов ниже. Такие проверки используют данные и лимиты этого стенда. Локальные настройки приведены в `.env.example`.
 
 Для разработки без контейнеров приложений используй pnpm dev. Главная Next.js слушает порт 3000, «Аукционы» — 3001, «Сделки» — 3002. Для готовности бэкендов требуется настройка AUCTIONS_DATABASE_URL и DEALS_DATABASE_URL; проверка жизнеспособности работает и без базы. Тестовый снимок и сквозной SSE доступны в полном контуре выше.
 
@@ -45,10 +50,10 @@ docker compose down
 
 ### Проверка сессии по HTTPS
 
-Для браузерной проверки входа используйте отдельный проект Compose и свободные порты. Локальный сертификат действителен сутки и хранится во временной папке. Тест браузера принимает этот сертификат только в своём контексте.
+Для ручной проверки входа на долгоживущем стенде используйте отдельный проект Compose и свободные порты. Локальный сертификат действителен сутки и хранится во временной папке. Тест браузера принимает этот сертификат только в своём контексте.
 
 ~~~sh
-export COMPOSE_PROJECT_NAME=auction-auth-local AUCTION_WEB_PORT=18088 AUCTION_WEB_TLS_PORT=18443 AUCTION_MAIL_PORT=18025
+export COMPOSE_PROJECT_NAME=auction-auth-local AUCTION_WEB_PORT=18088 AUCTION_WEB_TLS_PORT=18443 AUCTION_MAIL_PORT=18025 AUCTION_STORAGE_PORT=18333
 export AUCTION_LOCAL_TLS_DIR="$(mktemp -d /tmp/auction-local-tls.XXXXXX)"
 export COMPOSE_FILE=compose.yaml:compose.local-tls.yaml
 export AUCTION_TEST_ORIGIN="https://127.0.0.1:$AUCTION_WEB_TLS_PORT"
@@ -65,9 +70,9 @@ ssl_certificate /etc/nginx/auction-local-tls/cert.pem;
 ssl_certificate_key /etc/nginx/auction-local-tls/key.pem;
 EOF
 
-docker compose up --build --wait
-AUCTION_TEST_MAIL=1 pnpm test:integration
-AUCTION_TEST_ORIGIN="http://127.0.0.1:$AUCTION_WEB_PORT" pnpm test:e2e
+docker compose up --build -d --wait
+AUCTION_TEST_MAIL=1 pnpm exec node --import tsx --test tests/integration/mail-delivery.test.ts
+pnpm exec node --import tsx --test tests/e2e/otp-session.test.ts
 ~~~
 
 Проверки сессии читают код из тестовой БД. Браузерный сценарий при заданном `AUCTION_TEST_TLS_ORIGIN` проверяет выдачу обеих cookie, обновление после удаления cookie доступа и выход с одной refresh cookie. GitHub Actions запускает этот сценарий на локальном HTTPS. Сетевой клиент браузера автоматически обновляет сессию для `GET /api/v1/me/session`. Для других защищённых операций передавайте `requiresSession: true` в параметрах `request`.
@@ -100,8 +105,7 @@ docker compose exec -T auctions node infra/identity/local-editor.mjs editor@exam
 Проверка через Nginx и PostgreSQL. Укажите адрес своего HTTPS-стенда и путь к сертификату из инструкции выше.
 
 ~~~sh
-AUCTION_TEST_ORIGIN=https://127.0.0.1:8443 NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_TLS_DIR/cert.pem" \
-  pnpm exec node --import tsx --test tests/integration/seller-profile.test.ts
+pnpm exec node --import tsx --test tests/integration/seller-profile.test.ts
 ~~~
 
 ## S3-хранилище для фото и вложений
@@ -109,8 +113,8 @@ AUCTION_TEST_ORIGIN=https://127.0.0.1:8443 NODE_EXTRA_CA_CERTS="$AUCTION_LOCAL_T
 Общий `compose.yaml` запускает SeaweedFS с именованным томом и одноразовый контейнер `storage-init`. Он проверяет готовность S3, создаёт бакеты и добавляет синтетические файлы. Запуск только хранилища и его проверок:
 
 ~~~sh
-docker compose up -d --wait storage-init
-docker compose wait storage-init
+docker compose up -d --wait storage
+docker compose run --rm --no-deps storage-init
 AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/storage-acl.test.ts
 ~~~
 

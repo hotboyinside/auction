@@ -1,5 +1,7 @@
 import { createReadStream } from 'node:fs'
+import { Readable } from 'node:stream'
 import {
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -19,8 +21,8 @@ export type UploadsStorageConfig = {
   forcePathStyle: boolean
 }
 
-function objectKey(upload: Upload) {
-  return 'listing-photos/' + upload.id
+function objectKey(id: string) {
+  return 'listing-photos/' + id
 }
 
 function isStatus(error: unknown, status: number) {
@@ -74,7 +76,7 @@ export function createUploadsStorage(config: UploadsStorageConfig) {
       const response = await client.send(
         new HeadObjectCommand({
           Bucket: config.bucket,
-          Key: objectKey(upload),
+          Key: objectKey(upload.id),
         }),
         { abortSignal: AbortSignal.timeout(uploadTiming.storageTimeoutMs) },
       )
@@ -115,6 +117,35 @@ export function createUploadsStorage(config: UploadsStorageConfig) {
   return {
     hasStoredObject,
 
+    async readPhoto(id: string) {
+      try {
+        const response = await client.send(
+          new GetObjectCommand({ Bucket: config.bucket, Key: objectKey(id) }),
+          { abortSignal: AbortSignal.timeout(uploadTiming.storageTimeoutMs) },
+        )
+
+        const body = response.Body
+        const contentType = response.ContentType
+
+        if (!(body instanceof Readable)) {
+          throw new Error('Photo storage returned an invalid response body')
+        }
+
+        if (
+          contentType !== 'image/jpeg' &&
+          contentType !== 'image/png' &&
+          contentType !== 'image/webp'
+        ) {
+          body.destroy()
+          throw new Error('Photo storage returned an invalid content type')
+        }
+
+        return { body, contentType }
+      } catch (error) {
+        throw unavailable(error)
+      }
+    },
+
     async write(upload: Upload, path: string) {
       const body = createReadStream(path)
 
@@ -122,7 +153,7 @@ export function createUploadsStorage(config: UploadsStorageConfig) {
         await client.send(
           new PutObjectCommand({
             Bucket: config.bucket,
-            Key: objectKey(upload),
+            Key: objectKey(upload.id),
             Body: body,
             ContentLength: upload.byteSize,
             ContentType: upload.contentType,

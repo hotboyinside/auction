@@ -2,13 +2,9 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import {
-  loginAsEditor,
-  loginWithCode,
-  updateIdentityFixture,
-  type TestSession,
-} from '../auth-fixture.js'
+import { createBuyerSession, type TestSession } from '../auth-fixture.js'
 import { origin } from '../fixture.js'
+import { approveSeller, writeHeaders } from '../seller-fixture.js'
 
 import {
   internalOrigin,
@@ -18,21 +14,6 @@ import {
 } from '../storage-fixture.js'
 
 const path = origin + '/api/v1/uploads'
-const cityId = '60000000-0000-4000-8000-000000000001'
-
-function writeHeaders(
-  session: TestSession,
-  key: string,
-  extra?: Record<string, string>,
-) {
-  return {
-    origin,
-    cookie: session.cookie,
-    'x-csrf-token': session.csrfToken,
-    'idempotency-key': key,
-    ...extra,
-  }
-}
 
 function upload(
   session: TestSession,
@@ -60,46 +41,6 @@ async function problem(response: Response, status: number, code: string) {
   assert.equal(body.code, code)
 }
 
-async function approveSeller(seller: TestSession) {
-  const email = randomUUID() + '@example.test'
-  updateIdentityFixture(
-    email,
-    "INSERT INTO auctions.editor_invitations (id, email) VALUES (gen_random_uuid(), :'email');",
-  )
-  const editor = loginAsEditor(email)
-  const profile = await fetch(origin + '/api/v1/me/seller-profile', {
-    method: 'PUT',
-    headers: writeHeaders(seller, randomUUID(), {
-      'content-type': 'application/json',
-    }),
-    body: JSON.stringify({
-      displayName: 'Продавец',
-      phone: '+70000000000',
-      shippingCityId: cityId,
-      acceptsDispatchTerms: true,
-    }),
-  })
-
-  assert.equal(profile.status, 201)
-  const { id } = await profile.json()
-  const etag = profile.headers.get('etag')
-  assert.ok(etag)
-  const review = await fetch(
-    origin + '/api/v1/editor/seller-profiles/' + id + '/decisions',
-    {
-      method: 'POST',
-      headers: writeHeaders(editor, randomUUID(), {
-        'content-type': 'application/json',
-        'if-match': etag,
-      }),
-      body: JSON.stringify({ decision: 'approve' }),
-    },
-  )
-
-  assert.equal(review.status, 201)
-  await review.body?.cancel()
-}
-
 test(
   'approved seller uploads a private photo and repeats reuse the same upload',
   {
@@ -107,8 +48,8 @@ test(
     timeout: 45_000,
   },
   async () => {
-    const seller = await loginWithCode(randomUUID() + '@example.test')
-    const other = await loginWithCode(randomUUID() + '@example.test')
+    const seller = createBuyerSession()
+    const other = createBuyerSession()
     const bytes = await readFile(
       new URL('../../infra/storage/sample.png', import.meta.url),
     )

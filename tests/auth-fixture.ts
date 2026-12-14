@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { origin } from './fixture.js'
+import { origin, runFixtureSql } from './fixture.js'
 
 const readCode = `
 const { Client } = require('./services/auctions/node_modules/pg');
@@ -38,7 +38,7 @@ export function readFixtureCode(challengeId: string) {
 }
 
 export function expireFixture(
-  table: 'email_challenges' | 'sessions',
+  table: 'email_challenges' | 'sessions' | 'uploads',
   id: string,
 ) {
   const target =
@@ -46,51 +46,29 @@ export function expireFixture(
       ? "id = (SELECT session_id FROM auctions.email_challenges WHERE id = :'id')"
       : "id = :'id'"
 
-  execFileSync(
-    'docker',
-    [
-      'compose',
-      'exec',
-      '-T',
-      'postgres',
-      'sh',
-      '-ec',
-      'PGPASSWORD="$AUCTION_DB_OWNER_PASSWORD" psql -w -X -h 127.0.0.1 -U auctions_owner -d auctions -v ON_ERROR_STOP=1 -v id="$1"',
-      'psql',
-      id,
-    ],
-    {
-      input: `UPDATE auctions.${table} SET expires_at = clock_timestamp() - interval '1 second' WHERE ${target};`,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      timeout: 10_000,
-    },
+  const expiry = "expires_at = clock_timestamp() - interval '1 second'"
+  const timestamps =
+    table === 'uploads'
+      ? "created_at = clock_timestamp() - interval '25 hours', " + expiry
+      : expiry
+
+  runFixtureSql(
+    `UPDATE auctions.${table} SET ${timestamps} WHERE ${target};`,
+    'id',
+    id,
   )
 }
 
 export type TestSession = { cookie: string; userId: string; csrfToken: string }
 
 export function updateIdentityFixture(email: string, input: string) {
-  execFileSync(
-    'docker',
-    [
-      'compose',
-      'exec',
-      '-T',
-      'postgres',
-      'sh',
-      '-ec',
-      'PGPASSWORD="$AUCTION_DB_OWNER_PASSWORD" exec psql -w -X -h 127.0.0.1 -U auctions_owner -d auctions -v ON_ERROR_STOP=1 -v email="$1"',
-      'psql',
-      email,
-    ],
-    { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 10_000 },
-  )
+  runFixtureSql(input, 'email', email)
 }
 
 export async function loginWithCode(email: string) {
   const page = await fetch(origin)
   const cookie = page.headers.get('set-cookie')?.split(';')[0]
-  assert.ok(cookie?.startsWith('auction-guest='))
+  assert.ok(cookie && cookie.startsWith('auction-guest='))
   await page.body?.cancel()
   const headers = { origin, cookie, 'content-type': 'application/json' }
   const path = origin + '/api/v1/auth/email-challenges'
@@ -125,7 +103,7 @@ export async function loginWithCode(email: string) {
   return { cookie: access, userId, csrfToken }
 }
 
-export function loginAsEditor(email: string) {
+function fixtureSession(role: 'buyer' | 'editor', ...args: string[]) {
   return JSON.parse(
     execFileSync(
       'docker',
@@ -135,10 +113,18 @@ export function loginAsEditor(email: string) {
         '-T',
         'auctions',
         'node',
-        'tests/integration/fixtures/editor-identity.mjs',
-        email,
+        'tests/integration/fixtures/' + role + '-identity.mjs',
+        ...args,
       ],
       { encoding: 'utf8', timeout: 10_000 },
     ),
   ) as TestSession
+}
+
+export function createBuyerSession() {
+  return fixtureSession('buyer')
+}
+
+export function loginAsEditor(email: string) {
+  return fixtureSession('editor', email)
 }
