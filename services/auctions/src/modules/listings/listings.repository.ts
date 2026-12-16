@@ -31,7 +31,8 @@ const projection = `
     ), '[]'::jsonb)
   ) AS details,
   l.review_comment AS "reviewComment",
-  NULL::uuid AS "assignedAuctionId", NULL::uuid AS "publicLotId",
+  (SELECT lot.auction_id FROM auctions.lots lot WHERE lot.id = l.public_lot_id) AS "assignedAuctionId",
+  l.public_lot_id AS "publicLotId",
   l.created_at AS "createdAt"
 `
 

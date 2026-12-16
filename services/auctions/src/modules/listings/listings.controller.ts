@@ -1,12 +1,10 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import {
-  HttpProblem,
-  requireActorRole,
-  requireSessionActor,
-} from '@auction/http'
+import { HttpProblem } from '@auction/http'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { PoolClient } from 'pg'
-import { createGuestContext } from '../auth/guest-context.js'
+import {
+  createRequestAccess,
+  type CommandHeaders as Headers,
+} from '../../utils/request-access.js'
 import type { createSessionService } from '../auth/session/session.service.js'
 import type { createUploadsStorage } from '../uploads/uploads.storage.js'
 import type {
@@ -19,7 +17,6 @@ import type {
 import { listingETag, type createListingsService } from './listings.service.js'
 
 type Params = { listingId: string }
-type Headers = { 'idempotency-key': string; 'if-match'?: string }
 type PageQuery = { limit?: string; cursor?: string }
 type EditorQuery = PageQuery & { status?: ListingStatus; categoryId?: string }
 type Scope = 'owner' | 'editor'
@@ -40,59 +37,7 @@ export function createListingsController(
     storage?: ReturnType<typeof createUploadsStorage>
   },
 ) {
-  const guestContext = createGuestContext(config)
-
-  async function getAudience(request: FastifyRequest, scope: Scope) {
-    const session = requireSessionActor(
-      await sessions.current(request.headers.cookie),
-    )
-
-    if (scope === 'editor') {
-      requireActorRole(sessions.actor(session), 'editor')
-    }
-
-    return { actorId: session.userId, scope }
-  }
-
-  async function getWriteContext(
-    request: FastifyRequest<{ Headers: Headers }>,
-    role: 'editor' | 'seller',
-  ) {
-    async function authorize(client?: PoolClient) {
-      const session = requireSessionActor(
-        await sessions.current(request.headers.cookie, client),
-      )
-
-      const csrf = request.headers['x-csrf-token']
-
-      requireActorRole(sessions.actor(session), role)
-
-      if (
-        !guestContext.isAllowedOrigin(request.headers.origin) ||
-        !sessions.hasValidCsrf(
-          session,
-          typeof csrf === 'string' ? csrf : undefined,
-        )
-      ) {
-        throw new HttpProblem(
-          403,
-          apiErrorCodes.forbidden,
-          'A valid origin and CSRF token are required',
-        )
-      }
-
-      return session.userId
-    }
-
-    return {
-      actorId: await authorize(),
-      key: request.headers['idempotency-key'],
-      ifMatch: request.headers['if-match'],
-      async authorize(client: PoolClient) {
-        await authorize(client)
-      },
-    }
-  }
+  const { getAudience, getWriteContext } = createRequestAccess(sessions, config)
 
   function detail(scope: Scope) {
     return async (

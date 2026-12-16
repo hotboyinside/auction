@@ -31,7 +31,7 @@
 
 ## Порядок работы в Storybook
 
-**Запланировано.** В Next.js уже есть [FoundationSnapshot](../../apps/web/src/components/FoundationSnapshot.tsx), чтение API и SSE. [Галерея прототипа](../prototype/components.html) показывает образцы на HTML/CSS. Установка Storybook, React-компоненты MVP и команды ниже ещё предстоят.
+**Текущее состояние.** В Next.js есть [FoundationSnapshot](../../apps/web/src/components/FoundationSnapshot.tsx), чтение API и SSE. В Storybook подключена [первая история](../../apps/web/src/components/foundations/Surfaces/Surfaces.stories.tsx) с двумя поверхностями. [Инструкция запуска](../runbooks/local.md#storybook). Общий набор компонентов начинается с WEB-001. [Галерея прототипа](../prototype/components.html) остаётся образцом на HTML/CSS.
 
 1. UI-001 подключает Storybook к `apps/web`. WEB-001 готовит общий набор. Сначала смотрим рядом кнопку, поле, сообщение и диалог на обеих поверхностях. Проверяем контраст, размеры и поведение фокуса до тиражирования этих элементов.
 2. UI-002–UI-007 можно делать параллельно на детерминированных данных. Проверяем каждую группу отдельно, затем сочетания компонентов, например цену, таймер и подтверждение ставки. [Дизайн-система](../../.interface-design/system.md) задаёт внешний вид, [PRD](../auction_app_prd_v1.md) и [контракт](../api-contract.md) задают состояния.
@@ -40,17 +40,20 @@
 
 ### Правила для всех групп
 
+- В дереве Storybook используй английские названия групп и точные имена компонентов из кода, например `Components/Button`. Имена состояний Storybook берёт из экспортов историй (`Default`, `Disabled`, `Loading`). Текст внутри примеров оставляй на языке интерфейса.
 - Одна реализация для приложения и Storybook. В `apps/web/src/components/<группа>/<Имя>/` рядом лежат `<Имя>.tsx`, стили и `<Имя>.stories.tsx`. Используй типизированные истории с `Meta`, `StoryObj`, именованными состояниями и `args`. В приложение импортируй только компоненты. Не подключай скрипты прототипа.
 - Компонент получает данные и обработчики через props. Состояние раскрытия, ввода и фокуса можно хранить локально. Фикстуры соответствуют типам из `@auction/api-client`, состояния интерфейса описывай отдельно. Зафиксируй время и часовой пояс в примерах, используй локальные изображения и вымышленные личные данные. Истории работают без Docker, API, реального SSE, писем и платежей.
 - Для каждого применимого состояния дай прямую ссылку через имя истории. Покрой обычный вид, ожидание, отсутствие данных, ошибку и повтор. Для действий покажи фокус, блокировку с причиной и ожидание без повторной отправки. Отказ и подтверждение различимы текстом. Для длинного текста, крупных сумм и отсутствующего фото нужны граничные примеры.
 - В `play` проверяй наблюдаемый результат мышью и клавиатурой, число вызовов и аргументы обработчика. Для запрещённого действия ожидается ноль вызовов. Убери зависимость от реального времени и порядка открытия историй.
 - Проверяй 320, 390 и 1440 px, масштаб 200%, видимый фокус, reduced motion и отсутствие горизонтальной прокрутки. Контраст текста от 4,5:1, фокуса от 3:1, цель касания от 44 × 44 px. Автоматическую проверку дополняй ручным проходом с клавиатурой и проверкой объявлений читалкой.
 
-### Целевые команды после UI-001
+### Команды Storybook и сборки приложения
 
 | Команда из корня | Проверка |
 |---|---|
-| `pnpm --filter @auction/web storybook` | Локальный каталог на `http://127.0.0.1:6006`, смена поверхности и ширины |
+| `pnpm --filter @auction/web generate:tokens` | Обновление CSS прототипа из [SCSS веба](../../apps/web/src/styles/_tokens.scss), копирование локальных файлов Onest и лицензии |
+| `pnpm --filter @auction/web check:tokens` | Проверка `to-rem()` и синхронизации токенов, шрифтов и лицензии |
+| `pnpm --filter @auction/web storybook` | Локальный каталог на `http://127.0.0.1:6006`, смена темы и ширины |
 | `pnpm --filter @auction/web build-storybook` | Статическая сборка каталога |
 | `pnpm --filter @auction/web test:stories` | Однократный прогон историй, взаимодействий и автоматических проверок доступности в Chromium |
 | `pnpm --filter @auction/web... build` | Сначала сборка зависимостей рабочей области (`@auction/env`, `@auction/api-client`), затем Next.js без импорта историй и фикстур |
@@ -77,13 +80,13 @@
 
 ### Реализация
 
-Предложенный вариант — [Storybook для Next.js с Vite](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite) в devDependencies веб-пакета, [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon) в браузерном режиме с Playwright Chromium и [проверка доступности](https://storybook.js.org/docs/writing-tests/accessibility-testing). До фиксации версий проверь совместимость с установленными Next.js, React, Node, pnpm и Playwright. Vite и Vitest обслуживают истории. Сборку Next.js и общий тестовый набор на Node.js сохраняем.
+В devDependencies веб-пакета подключены [Storybook для Next.js с Vite](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite), [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon) в браузерном режиме с Playwright Chromium и [проверка доступности](https://storybook.js.org/docs/writing-tests/accessibility-testing). Vite и Vitest обслуживают истории. Сборка Next.js и общий тестовый набор на Node.js работают отдельно.
 
-Подключи поиск историй в `src/components`, общий CSS и переключатель `data-theme="light|dark"` в preview, включая диалоги. Используй те же токены, что и [globals.css](../../apps/web/app/globals.css). Стили тестовой страницы ограничь её областью, чтобы правила для main и h1 не искажали каталог. Добавь ширины из общих правил. Не создавай страницу Storybook в роутере Next.js.
+Подключи поиск историй в `src/components`, общие стили [globals.scss](../../apps/web/app/globals.scss) и переключатель `data-theme="light|dark"` в preview, включая диалоги. Для компонентов используй SCSS Modules и [правила размеров](../../.interface-design/system.md#размеры-в-scss). Стили тестовой страницы ограничь её областью, чтобы правила для main и h1 не искажали каталог. Добавь ширины из общих правил. Не создавай страницу Storybook в роутере Next.js.
 
 Добавь три команды Storybook из таблицы, сохрани команду сборки Next.js. Включи истории и конфигурацию в проверки TypeScript и ESLint. Исключи результаты сборки из Git, форматирования и Docker-контекста. В CI после установки Chromium запускай сборку каталога и однократные тесты историй с ошибкой при нарушении доступности. Запиши команды в существующий локальный runbook. Публикация каталога во внешнем сервисе не требуется.
 
-**Компоненты и предполагаемые пути** — `apps/web/.storybook/{main.ts,preview.tsx}`, `apps/web/vitest.config.ts`, `apps/web/src/components/foundations/`, `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/app/globals.css`, `pnpm-lock.yaml`, правила исключений, `.github/workflows/foundation.yml`, `docs/runbooks/local.md`.
+**Компоненты и предполагаемые пути** — `apps/web/.storybook/{main.ts,preview.tsx}`, `apps/web/vitest.config.ts`, `apps/web/src/components/foundations/`, `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/app/globals.scss`, `apps/web/src/styles/`, `pnpm-lock.yaml`, правила исключений, `.github/workflows/foundation.yml`, `docs/runbooks/local.md`.
 
 <a id="ui-001-критерии-приёмки"></a>
 
@@ -739,7 +742,7 @@ UI допуска можно проверить на фикстуре маршр
 
 ### Реализация
 
-Реализуй проверку продавца и вещи, сборку и порядок лотов, подтверждение публикации. Для 409/412 покажи причину и перечитай данные перед повтором. При 422 из-за недоступного направления сохрани возможность вернуть заявку на уточнение.
+Реализуй проверку продавца и вещи, сборку и порядок лотов, подтверждение публикации. Храни в `listings` пары `{id, version}`, проверенные редактором. При переименовании или сортировке сохраняй версии вещей. Для 409/412 покажи причину и перечитай данные. Покажи изменившиеся условия и дождись решения редактора перед отправкой новых версий. При 422 из-за недоступного направления сохрани возможность вернуть заявку на уточнение.
 
 **Компоненты и предполагаемые пути** — `apps/web/app/(editor)/moderation/`, `apps/web/app/(editor)/events/`, `apps/web/src/editor/publishing/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
 

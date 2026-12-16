@@ -4,7 +4,14 @@ import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem } from '@auction/http'
 import type { createIdempotentCommands } from '@auction/postgres'
 import type { PoolClient } from 'pg'
-import { equalCredentials, hmac } from '../auth/utils/credentials.js'
+import { defaultPageSize } from '../../constants/pagination.js'
+import { createPagination } from '../../utils/pagination.js'
+import { createCommandRunner, type WriteContext } from '../../utils/commands.js'
+import {
+  validation,
+  cleanText,
+  validateListingAmounts,
+} from '../../utils/input.js'
 import type {
   createListingsRepository,
   ListingCursor,
@@ -18,12 +25,6 @@ import type {
 } from './listings.schemas.js'
 
 type Repository = ReturnType<typeof createListingsRepository>
-type WriteContext = {
-  actorId: string
-  key: string
-  ifMatch: string | undefined
-  authorize: (client: PoolClient) => Promise<void>
-}
 type PageQuery = { limit?: string; cursor?: string }
 type ListingFilters = { status?: ListingStatus; categoryId?: string }
 type ListingAudience = { actorId: string; scope: 'owner' | 'editor' }
@@ -100,32 +101,6 @@ function requiresNewSubmission(listing: Listing, input: ListingInput) {
   )
 }
 
-function validation(message: string): never {
-  throw new HttpProblem(422, apiErrorCodes.validationFailed, message)
-}
-
-function validateAmounts(input: ListingInput) {
-  const remaining = Number.MAX_SAFE_INTEGER - input.startPriceMinor
-
-  if (input.bidStepMinor > remaining) {
-    validation('Starting price plus bid step exceeds the safe integer range')
-  }
-
-  if (input.destinations.some(({ priceMinor }) => priceMinor > remaining)) {
-    validation('Starting price plus delivery exceeds the safe integer range')
-  }
-}
-
-function cleanText(value: string) {
-  const cleaned = value.trim()
-
-  if (!cleaned || /[\u0000\uD800-\uDFFF]/u.test(cleaned)) {
-    return validation('Listing text must be non-empty and valid Unicode')
-  }
-
-  return cleaned
-}
-
 function normalize(input: ListingCreateInput): ListingCreateInput {
   const photoIds = input.photoIds.map((id) => id.toLowerCase())
   const destinations = input.destinations.map((destination) => ({
@@ -182,102 +157,15 @@ export function createListingsService(
   commands: ReturnType<typeof createIdempotentCommands>,
   secret: string,
 ) {
-  function signCursor(payload: string) {
-    return hmac(secret, 'listing-cursor:' + payload).toString('base64url')
-  }
-
-  function encodeCursor<T>(scope: string, value: T) {
-    const payload = Buffer.from(JSON.stringify([scope, value])).toString(
-      'base64url',
-    )
-
-    return payload + '.' + signCursor(payload)
-  }
-
-  function decodeCursor<T>(
-    scope: string,
-    value: string | undefined,
-  ): T | undefined {
-    if (value === undefined) {
-      return
-    }
-
-    const [payload, signature, extra] = value.split('.')
-
-    if (
-      payload &&
-      signature &&
-      extra === undefined &&
-      equalCredentials(signature, signCursor(payload))
-    ) {
-      // Only cursors issued by this service are decoded.
-      const [cursorScope, cursor] = JSON.parse(
-        Buffer.from(payload, 'base64url').toString('utf8'),
-      ) as [string, T]
-
-      if (cursorScope === scope) {
-        return cursor
-      }
-    }
-
-    throw new HttpProblem(
-      400,
-      apiErrorCodes.invalidRequest,
-      'The cursor is invalid for this query',
-    )
-  }
-
-  function page<Row, View, Cursor>(
-    rows: Row[],
-    limit: number,
-    scope: string,
-    cursorFor: (row: Row) => Cursor,
-    toView: (row: Row) => View,
-  ) {
-    const last = rows.length > limit ? rows[limit - 1] : undefined
-
-    return {
-      data: rows.slice(0, limit).map(toView),
-      pagination: {
-        nextCursor: last ? encodeCursor(scope, cursorFor(last)) : null,
-      },
-    }
-  }
-
-  async function run(
-    context: WriteContext,
-    operation: string,
-    targetId: string | null,
-    body: Parameters<
-      ReturnType<typeof createIdempotentCommands>['run']
-    >[0]['body'],
-    execute: (client: PoolClient) => Promise<string>,
-  ) {
-    const result = await commands.run({
-      ...context,
-      operation,
-      targetId,
-      body,
-      execute,
-    })
-
-    if (result.kind === 'keyReused') {
-      throw new HttpProblem(
-        409,
-        apiErrorCodes.idempotencyKeyReused,
-        'This idempotency key was already used with different data',
-      )
-    }
-
-    return result
-  }
+  const { decodeCursor, page } = createPagination(secret, 'listing')
+  const run = createCommandRunner(commands)
 
   async function validateTerms(
     client: PoolClient,
     details: ListingInput,
     categoryId = details.categoryId,
   ) {
-    validateAmounts(details)
+    validateListingAmounts(details)
 
     if (!(await repository.hasCategory(client, categoryId))) {
       return validation('The listing category is unavailable')
@@ -374,7 +262,7 @@ export function createListingsService(
         categoryId ?? null,
       ])
 
-      const limit = Number(query.limit ?? 20)
+      const limit = Number(query.limit ?? defaultPageSize)
       const rows = await repository.list(
         { ownerId, status: query.status, categoryId },
         decodeCursor<ListingCursor>(scope, query.cursor),
@@ -392,7 +280,7 @@ export function createListingsService(
 
     async categories(query: PageQuery) {
       const scope = 'categories'
-      const limit = Number(query.limit ?? 20)
+      const limit = Number(query.limit ?? defaultPageSize)
       const rows = await repository.categories(
         decodeCursor<string>(scope, query.cursor),
         limit + 1,

@@ -44,6 +44,27 @@ docker compose down
 
 Обычный `docker compose down` сохраняет именованные тома.
 
+## Storybook
+
+Каталог компонентов работает отдельно от Next.js, Docker и API. Для запуска из корня достаточно Node.js 24 LTS и pnpm 12.18.0.
+
+~~~sh
+pnpm install --frozen-lockfile
+pnpm --filter @auction/web storybook
+~~~
+
+Открой [Foundations → Surfaces → Preview](http://127.0.0.1:6006/?path=/story/foundations-surfaces--preview). На панели нажми на кисточку, переключись между темами «Светлая» и «Тёмная», выбери ширину 320, 390 или 1440 px. Проверь диалог клавиатурой. После Escape фокус возвращается на кнопку открытия. Для остановки каталога нажми Ctrl+C.
+
+Статическая сборка и проверки запускаются без сервера каталога. Установи Chromium один раз и повтори установку при смене версии Playwright.
+
+~~~sh
+pnpm exec playwright install chromium
+pnpm --filter @auction/web build-storybook
+pnpm --filter @auction/web test:stories
+~~~
+
+Сборка попадает в `apps/web/storybook-static/`. Тесты запускают истории `apps/web/src/components/**/*.stories.tsx` в обеих темах. При ошибке в `play` или нарушении доступности проверка CI завершается с ошибкой. Отдельно проверь сборку Next.js вместе с локальными пакетами командой `pnpm --filter @auction/web... build`.
+
 ## Гостевой контекст и запрос кода
 
 Открытие витрины по адресу `http://127.0.0.1:8080` выдаёт подписанную cookie браузера. Запрос кода требует эту cookie, точный публичный `Origin` и UUID в `Idempotency-Key`. Compose берёт origin из `AUCTION_WEB_PORT` и использует локальный секрет по умолчанию. За пределами локального профиля задайте `AUCTIONS_WEB_ORIGIN` и случайный `AUCTIONS_AUTH_SECRET` из хранилища секретов. В режиме production origin должен использовать HTTPS. HTTP-сервис располагается за доверенным прокси, который заменяет `X-Forwarded-For` адресом клиента.
@@ -144,6 +165,16 @@ AUCTION_TEST_STORAGE=1 pnpm exec node --import tsx --test tests/integration/uplo
 ~~~
 
 Проверка создаёт продавца, одобряет его с тестовой MFA-сессии и отправляет фото через `POST /api/v1/uploads`. Клиент передаёт `purpose=listing_photo`, файл, ключ повтора и CSRF. В ответе сохраняется ID загрузки и срок привязки. Статус можно прочитать по `GET /api/v1/uploads/{uploadId}` с сессией владельца. Тест использует публичный адрес приложения из `AUCTION_TEST_ORIGIN` и локальный порт хранилища из `AUCTION_STORAGE_PORT`.
+
+## Публикация аукциона
+
+В локальном Compose уже заданы два разных бакета. При самостоятельном запуске сервиса с S3 укажи вместе `AUCTIONS_S3_PRIVATE_BUCKET` и `AUCTIONS_S3_PUBLIC_BUCKET`. Разреши сервису чтение и запись объектов в обоих бакетах, анонимное чтение — только в публичном.
+
+1. В [сессии редактора](#доступ-редактора-и-проверка-сессии-между-сервисами) проверь каждую одобренную вещь через `GET /api/v1/editor/listings/{id}`. Собери пары `{id, version}` из ответов в массив `listings` в порядке показа. Через `POST /api/v1/editor/auctions` создай черновик с этим составом и будущим временем начала. Сохрани `id` аукциона и заголовок `ETag`.
+2. Подтверди условия и отправь `POST /api/v1/editor/auctions/{id}/publications` с `If-Match` и телом `{"sellerTermsConfirmed":true}`. Для каждой новой команды нужны свой `Idempotency-Key`, CSRF и Origin. [Входные данные и повторы](../api-contract.md#подготовка-аукциона-и-публикация).
+3. Проверь в `GET /api/v1/editor/auctions/{id}` статус `published`. В заявке продавца появятся `assignedAuctionId` и `publicLotId`. Ссылка на витрину предназначена для WEB-004. Письмо о публикации пока остаётся заданием в outbox до BACK-015.
+
+После коммита сервис создаёт в открытом бакете WebP-копии без EXIF. Записи в `auctions.lot_photos` с пустым `published_at` ещё ждут обработки. При сбое задание снова доступно через минуту после начала попытки. Порядок лотов, доступ к фотографиям и конкурентную публикацию проверяет `pnpm test:integration` на отдельном стенде.
 
 ## Доставка кода по почте
 

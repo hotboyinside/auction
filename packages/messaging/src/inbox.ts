@@ -46,7 +46,7 @@ export function createInbox(
       await client.query(
         `UPDATE ${table} SET attempts = $3, last_error = 'handler_failed',
           available_at = clock_timestamp() + $4 * interval '1 millisecond',
-          quarantined_at = CASE WHEN $5 THEN clock_timestamp() END
+          quarantined_at = CASE WHEN $5 THEN clock_timestamp() ELSE NULL END
           WHERE consumer = $1 AND id = $2`,
         [...identity, nextAttempt, retryDelayMs(nextAttempt), shouldQuarantine],
       )

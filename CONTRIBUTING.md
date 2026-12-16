@@ -24,6 +24,10 @@
 
 ### Компоненты и Storybook
 
+Стили компонента размещай рядом с ним в `<Имя>.module.scss`. Используй общие CSS-переменные. Для уникальных размеров и медиазапросов подключай `_functions.scss` через `@use` и пиши `to-rem(736px)`. [Правила размеров](.interface-design/system.md#размеры-в-scss) · [Пример](apps/web/src/components/foundations/Surfaces/Surfaces.module.scss)
+
+После изменения общих токенов или [шрифтов](.interface-design/system.md#гарнитура) выполни `pnpm --filter @auction/web generate:tokens` и добавь в коммит изменения в `docs/prototype/styles/tokens.css` и `docs/prototype/assets/fonts/`. Команда `pnpm --filter @auction/web check:tokens` проверяет конвертацию и актуальность CSS, файлов шрифта и лицензии.
+
 Рабочий порядок для новых экранов описан в [плане Storybook](docs/tasks/frontend.md#storybook). После подключения UI-001 сначала реализуй компонент и его состояния в `apps/web/src/components/`, добавь рядом `*.stories.tsx` и проверь поведение в изоляции. В Next.js используй тот же компонент. Загрузку данных, SSE и мутации подключай на уровне экрана. В PR укажи истории изменённых состояний и результаты проверок. Общая приёмка перед сборкой первых экранов — [UI-008](docs/tasks/frontend.md#ui-008).
 
 ## Структура HTTP-сервисов
@@ -34,6 +38,26 @@
 - Общий пакет `@auction/http` задаёт настройки валидации, health-маршруты и обработку ошибок. Для ожидаемой HTTP-ошибки используем `HttpProblem` со статусом и кодом из OpenAPI. Поля `title` и `detail` пишем на английском, интерфейс локализует сообщения по `code`. Сервис возвращает собственные результаты, а контроллер сопоставляет их с HTTP.
 - Параметры URL и query приходят в виде строк. Если сценарию нужно число, схема проверяет строковое представление, а контроллер преобразует его. Ajv сохраняет типы JSON-тела, а при `additionalProperties: false` отклоняет лишние поля. Схемы и ответы сверяем с [OpenAPI](docs/openapi.yaml), неправильные запросы и статусы проверяем через `app.inject()`.
 - Рабочий пример — [маршруты снимка и SSE](services/auctions/src/routes/auction-live.routes.ts). Они подключаются при включённом режиме foundation. При разработке HTTP-модулей используем навык [fastify-best-practices](https://skills.sh/mcollina/skills/fastify-best-practices).
+
+### Проверки доступа в «Аукционах»
+
+- В контроллерах используй [createRequestAccess](services/auctions/src/utils/request-access.ts). Для чтения вызывай `getAudience(request, 'owner' | 'editor')`. Принадлежность конкретной записи проверяй в модуле по `actorId`.
+- Для команд явно передавай в `getWriteContext` уровень доступа. Для своего профиля продавца достаточно `authenticated`, для подачи заявки нужен `seller`, для модерации — `editor` с MFA. Уровень доступа задаёт контроллер.
+- Если сценарий требует особого порядка проверок, переиспользуй `requireSession` и `requireWriteProtection` (Origin и CSRF). Передавай уже прочитанную сессию. В загрузках проверяй защиту запроса до роли продавца.
+- Передавай `authorize(client)` в механизм идемпотентности. После ожидания блокировок ресурса повторно проверяй доступ перед записью через тот же клиент транзакции.
+
+## SQL
+
+- Если при отсутствии совпадений `CASE` должен вернуть `NULL`, явно пиши `ELSE NULL`, например `CASE WHEN publication_id IS NOT NULL THEN id ELSE NULL END`.
+- Если фильтр сопоставляет значение параметра с условием по другим полям, для каждого допустимого значения пиши отдельную ветку `OR` с явным условием. Ветку без фильтра указывай первой. Избегай сравнения двух логических выражений через `=`. Для обычного фильтра по столбцу достаточно `($1::text IS NULL OR status = $1)`.
+
+```sql
+WHERE (
+  $1::text IS NULL
+  OR ($1 = 'draft' AND publication_id IS NULL)
+  OR ($1 = 'published' AND publication_id IS NOT NULL)
+)
+```
 
 ## Переменные окружения
 

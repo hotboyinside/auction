@@ -1,6 +1,8 @@
 .git
 **/node_modules
 **/.next
+**/storybook-static
+**/debug-storybook.log
 **/dist
 **/*.tsbuildinfo
 .env

@@ -1,9 +1,141 @@
-@import './palette.css';
-@import './themes.css';
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/onest-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/onest-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/onest-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  --palette-paper-25: #fffdf6;
+  --palette-paper-50: #fffcf6;
+  --palette-paper-100: #fffaf3;
+  --palette-paper-150: #f5f4ed;
+  --palette-paper-200: #f5f2ea;
+  --palette-sage-50: #f5f7ea;
+  --palette-sage-100: #eaece2;
+  --palette-sage-150: #d9e3d6;
+  --palette-sage-200: #d3dbcf;
+  --palette-sage-250: #c3d1c5;
+  --palette-sage-300: #adbcaf;
+  --palette-sage-450: #829b88;
+  --palette-sage-500: #788478;
+  --palette-sage-600: #626c63;
+  --palette-sage-650: #54645a;
+  --palette-sage-700: #46564d;
+  --palette-sage-850: #253831;
+  --palette-green-50: #e3efe2;
+  --palette-green-500: #426351;
+  --palette-green-550: #38644f;
+  --palette-green-650: #2a613e;
+  --palette-green-700: #2b503e;
+  --palette-green-750: #334d36;
+  --palette-green-775: #2c493a;
+  --palette-green-800: #2b4436;
+  --palette-green-850: #22382d;
+  --palette-green-900: #1b3025;
+  --palette-green-950: #182820;
+  --palette-green-975-alpha-58: rgb(20 30 23 / 58%);
+  --palette-lime-50: #e3f7a3;
+  --palette-lime-100: #dbf4a8;
+  --palette-lime-200: #d4ef91;
+  --palette-lime-900: #253620;
+  --palette-amber-100: #f8e6d9;
+  --palette-amber-300: #f6d678;
+  --palette-amber-700: #794429;
+  --palette-amber-850: #554824;
+  --palette-clay-100: #fae7e1;
+  --palette-clay-200: #ffc9b8;
+  --palette-clay-700: #8b352b;
+  --palette-clay-850: #5b332c;
+  --palette-stone-400: #beb0a1;
+  --palette-stone-900: #272a23;
+}
 
 :root {
-  --font: "Avenir Next", "Segoe UI", Arial, sans-serif;
-  --font-caption: .8125rem;
+  --color-photo-background: var(--palette-stone-400);
+  --color-photo-label-background: var(--palette-stone-900);
+  --color-photo-label-text: var(--palette-paper-25);
+  --color-overlay: var(--palette-green-975-alpha-58);
+}
+
+:root,
+[data-theme=light] {
+  color-scheme: light;
+  color: var(--color-text-primary);
+  --color-background-primary: var(--palette-paper-200);
+  --color-background-secondary: var(--palette-paper-100);
+  --color-background-raised: var(--palette-paper-50);
+  --color-background-inset: var(--palette-sage-100);
+  --color-background-control: var(--palette-paper-150);
+  --color-text-primary: var(--palette-sage-850);
+  --color-text-secondary: var(--palette-sage-700);
+  --color-text-muted: var(--palette-sage-650);
+  --color-text-disabled: var(--palette-sage-600);
+  --color-border-default: var(--palette-sage-200);
+  --color-border-control: var(--palette-sage-500);
+  --color-action-primary: var(--palette-green-550);
+  --color-action-primary-hover: var(--palette-green-700);
+  --color-action-on-primary: var(--palette-paper-25);
+  --color-focus-ring: var(--palette-green-550);
+  --color-success-text: var(--palette-green-650);
+  --color-success-background: var(--palette-green-50);
+  --color-warning-text: var(--palette-amber-700);
+  --color-warning-background: var(--palette-amber-100);
+  --color-danger-text: var(--palette-clay-700);
+  --color-danger-background: var(--palette-clay-100);
+  --color-auction-timer: var(--palette-green-550);
+}
+
+[data-theme=dark],
+[data-surface=live]:not([data-theme]) {
+  color-scheme: dark;
+  color: var(--color-text-primary);
+  --color-background-primary: var(--palette-green-950);
+  --color-background-secondary: var(--palette-green-850);
+  --color-background-raised: var(--palette-green-800);
+  --color-background-inset: var(--palette-green-775);
+  --color-background-control: var(--palette-green-900);
+  --color-text-primary: var(--palette-sage-50);
+  --color-text-secondary: var(--palette-sage-150);
+  --color-text-muted: var(--palette-sage-250);
+  --color-text-disabled: var(--palette-sage-300);
+  --color-border-default: var(--palette-green-500);
+  --color-border-control: var(--palette-sage-450);
+  --color-action-primary: var(--palette-lime-200);
+  --color-action-primary-hover: var(--palette-lime-50);
+  --color-action-on-primary: var(--palette-lime-900);
+  --color-focus-ring: var(--palette-lime-100);
+  --color-success-text: var(--palette-lime-50);
+  --color-success-background: var(--palette-green-750);
+  --color-warning-text: var(--palette-amber-300);
+  --color-warning-background: var(--palette-amber-850);
+  --color-danger-text: var(--palette-clay-200);
+  --color-danger-background: var(--palette-clay-850);
+  --color-auction-timer: var(--palette-lime-50);
+}
+
+:root {
+  --font: 'Onest', 'Segoe UI', Arial, sans-serif;
+  --tracking-display: -0.04em;
+  --tracking-metric: -0.02em;
+  --font-caption: 0.8125rem;
   --font-body: 1rem;
   --font-subheading: 1.25rem;
   --font-heading: 1.5625rem;
@@ -15,9 +147,9 @@
   --weight-strong: 700;
   --leading-body: 1.5;
   --leading-heading: 1.12;
-  --space-1: .25rem;
-  --space-2: .5rem;
-  --space-3: .75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
@@ -25,8 +157,8 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --radius-sm: .5rem;
-  --radius-control: .75rem;
+  --radius-sm: 0.5rem;
+  --radius-control: 0.75rem;
   --radius-photo: 1rem;
   --radius-panel: 1.5rem;
   --radius-full: 100vmax;
@@ -39,5 +171,7 @@
 }
 
 @media (min-width: 45rem) {
-  :root { --page-gutter: var(--space-8); }
+  :root {
+    --page-gutter: var(--space-8);
+  }
 }

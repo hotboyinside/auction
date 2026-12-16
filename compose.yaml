@@ -115,6 +115,7 @@ services:
       AUCTIONS_LOCAL_IDP_SECRET: ${AUCTIONS_LOCAL_IDP_SECRET:-local-auction-editor-idp-secret-development-only}
       AUCTIONS_S3_ENDPOINT: http://storage:8333
       AUCTIONS_S3_PRIVATE_BUCKET: auction-private
+      AUCTIONS_S3_PUBLIC_BUCKET: auction-public
       AUCTIONS_S3_ACCESS_KEY_ID: auction-local-auctions
       AUCTIONS_S3_SECRET_ACCESS_KEY: auction-local-auctions-secret
     depends_on:

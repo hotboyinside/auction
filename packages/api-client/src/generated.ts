@@ -1235,7 +1235,7 @@ export interface paths {
         put?: never;
         /**
          * Создать черновик аукциона
-         * @description Редактор с действующей MFA-сессией. Редактор задаёт тему, порядок и расписание вручную. В черновике допускается пустой список вещей.
+         * @description Редактор с действующей MFA-сессией. Редактор задаёт тему, порядок и расписание вручную. В черновике допускается пустой список вещей. Время начала указывается со смещением UTC, timeZone содержит название часового пояса IANA. В listings передаются проверенные редактором версии одобренных вещей в порядке показа. При несовпадении версии вещи сервер возвращает 409 STATE_CONFLICT.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409.
          */
@@ -1265,7 +1265,7 @@ export interface paths {
         get: operations["getManagedAuction"];
         /**
          * Обновить черновик аукциона
-         * @description Редактор с действующей MFA-сессией. Заменяет порядок вещей, тему и время до публикации. Для существующего опубликованного аукциона применяется процедура остановки или исправления условий.
+         * @description Редактор с действующей MFA-сессией. Заменяет порядок вещей, тему и время до публикации. Даже при правке только темы передаются сохранённые версии вещей. Если версия вещи изменилась, сервер отклоняет всю правку с 409 STATE_CONFLICT и сохраняет прежний ETag аукциона. Для существующего опубликованного аукциона применяется процедура остановки или исправления условий.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -1291,7 +1291,7 @@ export interface paths {
         put?: never;
         /**
          * Опубликовать аукцион
-         * @description Редактор с действующей MFA-сессией. Редактор подтверждает наличие, стартовые цены и доставку для всех вещей. Сервер защищает одновременную публикацию одной вещи в разных предстоящих аукционах.
+         * @description Редактор с действующей MFA-сессией. Редактор подтверждает наличие, стартовые цены и доставку для всех вещей. Опубликовать непустой состав можно только до startsAt. Сервер проверяет одобренные версии вещей, допуски продавцов, города и суммы. При изменении версии вещи после сохранения состава редактор перечитывает условия и заново сохраняет черновик. Одна вещь не может одновременно участвовать в двух предстоящих аукционах.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -1665,7 +1665,7 @@ export interface paths {
         put?: never;
         /**
          * Снять лот с предстоящих торгов
-         * @description Редактор с действующей MFA-сессией. Редактор снимает лот с существенной ошибкой или отсутствующим товаром до открытия. Открытый лот останавливается через переход аукциона, закрытый заказ ставится на паузу в сервисе сделок.
+         * @description Редактор с действующей MFA-сессией. Редактор снимает лот с существенной ошибкой или отсутствующим товаром до открытия. Снятие последнего ожидающего лота в аукционе scheduled переводит аукцион в cancelled и сохраняет публичную ссылку. Для live и paused статус аукциона не меняется. Открытый лот останавливается через переход аукциона, закрытый заказ ставится на паузу в сервисе сделок.
          *
          *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409.
          */
@@ -1991,7 +1991,10 @@ export interface components {
         AuctionSummary: {
             id: components["schemas"]["Id"];
             title: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
+             */
             startsAt: string;
             timeZone: string;
             /** @enum {string} */
@@ -2003,7 +2006,10 @@ export interface components {
             id: components["schemas"]["Id"];
             title: string;
             description: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
+             */
             startsAt: string;
             timeZone: string;
             /** @enum {string} */
@@ -2017,6 +2023,7 @@ export interface components {
              */
             resumeAt?: string | null;
         };
+        /** @description Начальная длительность не превышает максимальную. */
         AuctionRules: {
             initialDurationSeconds: number;
             extensionWindowSeconds: number;
@@ -2063,8 +2070,11 @@ export interface components {
             auctionId: components["schemas"]["Id"];
             position: components["schemas"]["EventPosition"];
             title: string;
-            /** Format: uri-reference */
-            thumbnailUrl: string;
+            /**
+             * Format: uri-reference
+             * @description До готовности публичной миниатюры поле обязательно и равно null. Клиент показывает заглушку.
+             */
+            thumbnailUrl: string | null;
             /** Format: uri-reference */
             publicUrl: string;
             startPriceMinor: components["schemas"]["AmountMinor"];
@@ -2135,14 +2145,22 @@ export interface components {
             /** Format: date-time */
             submittedAt: string;
         };
+        AuctionDraftListing: {
+            id: components["schemas"]["Id"];
+            version: components["schemas"]["Version"];
+        };
         AuctionDraftInput: {
             title: string;
             description: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
+             */
             startsAt: string;
             timeZone: string;
             rules: components["schemas"]["AuctionRules"];
-            listingIds: components["schemas"]["Id"][];
+            /** @description Вещи в порядке показа с версиями, проверенными редактором. Каждый ID встречается только один раз, даже при разных версиях. */
+            listings: components["schemas"]["AuctionDraftListing"][];
         };
         AuctionDraft: {
             id: components["schemas"]["Id"];
@@ -2788,6 +2806,26 @@ export interface components {
         };
     };
     responses: {
+        /** @description Публикация или правка невозможна в текущем состоянии. При конфликте состояния возвращается ETag аукциона. При повторном использовании ключа с другими данными ETag может отсутствовать. */
+        AuctionStateConflict: {
+            headers: {
+                ETag: components["headers"]["CurrentAuctionETag"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Версия аукциона устарела. Перечитайте состав и условия перед подтверждением. */
+        AuctionVersionConflict: {
+            headers: {
+                ETag: components["headers"]["CurrentAuctionETag"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Origin отсутствует или не совпадает с origin приложения. */
         SessionOriginForbidden: {
             headers: {
@@ -3190,6 +3228,11 @@ export interface components {
     };
     requestBodies: never;
     headers: {
+        /**
+         * @description Текущая версия аукциона для повторного чтения перед новым решением редактора.
+         * @example "v7"
+         */
+        CurrentAuctionETag: string;
         /**
          * @description Закрытые данные сессии не кешируются браузером или общим прокси.
          * @example private, no-store
@@ -5780,6 +5823,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
@@ -5858,8 +5902,9 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            412: components["responses"]["PreconditionFailed"];
+            409: components["responses"]["AuctionStateConflict"];
+            412: components["responses"]["AuctionVersionConflict"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["RateLimited"];
@@ -5908,7 +5953,7 @@ export interface operations {
                     "application/json": components["schemas"]["Publication"];
                 };
             };
-            /** @description Аукцион опубликован; уведомления поставлены в очередь. */
+            /** @description Аукцион опубликован. Задания для уведомлений продавцов сохранены в outbox. */
             201: {
                 headers: {
                     /** @description Закрытый или меняющийся ответ. */
@@ -5923,8 +5968,9 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            412: components["responses"]["PreconditionFailed"];
+            409: components["responses"]["AuctionStateConflict"];
+            412: components["responses"]["AuctionVersionConflict"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["RateLimited"];
@@ -6622,6 +6668,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedJsonMediaType"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];

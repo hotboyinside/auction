@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Сравнение дизайна аукциона · Секция</title>
+  <link rel="stylesheet" href="styles/tokens.css">
   <style>
     * { box-sizing: border-box; }
     :root {
@@ -12,7 +13,7 @@
       --lab-ink: #1d2421;
       --lab-muted: #52605a;
       --lab-line: #dfe3dd;
-      font-family: "Inter", "Segoe UI", Arial, sans-serif;
+      font-family: var(--font);
     }
     body { margin: 0; background: var(--lab-bg); color: var(--lab-ink); }
     button, input, select { font: inherit; }
@@ -56,7 +57,7 @@
       color-scheme: dark; --canvas: #101923; --surface: #182635; --subtle: #22364b;
       --ink: #f1f8fb; --muted: #b1c2d2; --line: #344a5f; --accent: #88f1d0;
       --action: #8af0ce; --on-action: #0c2622; --focus: #88f1d0; --live: #a4f5dc; --live-bg: #194538;
-      --head: "Avenir Next", "Segoe UI", Arial, sans-serif; --card-radius: 12px; --button-radius: 7px;
+      --head: var(--font); --card-radius: 12px; --button-radius: 7px;
     }
     .app[data-theme="premium"] {
       --canvas: #f6f1e7; --surface: #fcf8f0; --subtle: #eee5d4; --ink: #2b211b;
@@ -69,7 +70,7 @@
       --canvas: #f5f2ea; --surface: #fffaf3; --subtle: #eaece2; --ink: #253831;
       --muted: #54645a; --line: #d3dbcf; --accent: #355d4d; --action: #38644f;
       --on-action: #fffdf6; --focus: #38644f; --live: #834327; --live-bg: #f8e6d9;
-      --head: "Avenir Next", "Segoe UI", Arial, sans-serif; --card-radius: 24px; --button-radius: 20px;
+      --head: var(--font); --card-radius: 24px; --button-radius: 20px;
     }
     .app[data-theme="hybrid"][data-view="live"] {
       color-scheme: dark; --canvas: #182820; --surface: #22382d; --subtle: #2c493a;
@@ -155,7 +156,7 @@
     [data-theme="premium"] .btn.primary { margin-top: 3px; }
     [data-theme="hybrid"] .hero { grid-template-columns: 1.14fr .86fr; background: var(--subtle); }
     [data-theme="hybrid"] .hero-art { margin: 12px; border-radius: 16px; }
-    [data-theme="hybrid"] .hero h1 { font-weight: 650; }
+    [data-theme="hybrid"] h1 { font-weight: 700; letter-spacing: var(--tracking-display); line-height: var(--leading-heading); }
     [data-theme="hybrid"] .lot-card .photo { aspect-ratio: 1.28; border-radius: 15px; margin: 7px; border: 0; }
     [data-theme="hybrid"] .lot-copy { padding-top: 4px; }
 
@@ -199,6 +200,7 @@
     .trade-grid small { color: var(--muted); font-size: 11px; font-weight: 650; }
     .trade-status { color: var(--ink); background: var(--subtle); padding: 10px 12px; border-radius: 8px; font-size: 13px; }
     [data-theme="hybrid"] .trade-grid .clock { color: #e3f7a3; }
+    [data-theme="hybrid"] :is(.price-panel, .trade-grid) :is(.price, .clock) { font-weight: 700; letter-spacing: var(--tracking-metric); }
     [data-theme="dark"] .trade-panel { background: linear-gradient(145deg,#1d3448,var(--surface)); }
     .saved .lots { margin-top: 18px; }
     .saved p { margin-top: 12px; color: var(--muted); }

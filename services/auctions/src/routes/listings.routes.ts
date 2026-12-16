@@ -12,7 +12,6 @@ import {
   editorListingQuery,
   listingCreateInput,
   listingDecision,
-  listingHeaders,
   listingInput,
   listingPage,
   listingParams,
@@ -20,12 +19,12 @@ import {
   listingResponse,
   listingReviewInput,
   listingSubmission,
-  pageQuery,
 } from '../modules/listings/listings.schemas.js'
 import { createListingsService } from '../modules/listings/listings.service.js'
 import type { createUploadsStorage } from '../modules/uploads/uploads.storage.js'
 import { getPostgresPool } from '../plugins/postgres.js'
 import { isPostgresUnavailable } from '../utils/postgres-errors.js'
+import { commandHeaders, pageQuery } from '../utils/resource-schemas.js'
 
 type ListingsRouteOptions = {
   origin: string
@@ -118,7 +117,7 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     method: 'POST',
     url: '/api/v1/me/listings',
     schema: {
-      headers: listingHeaders,
+      headers: commandHeaders,
       body: listingCreateInput,
       response: { 200: listingResponse, 201: listingResponse },
     },
@@ -137,7 +136,7 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     url: '/api/v1/me/listings/:listingId',
     schema: {
       params: listingParams,
-      headers: listingHeaders,
+      headers: commandHeaders,
       body: listingInput,
       response: { 200: listingResponse },
     },
@@ -149,7 +148,7 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     url: '/api/v1/me/listings/:listingId/submissions',
     schema: {
       params: listingParams,
-      headers: listingHeaders,
+      headers: commandHeaders,
       response: { 200: listingSubmission, 201: listingSubmission },
     },
     handler: controller.submit,
@@ -174,7 +173,7 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     url: '/api/v1/editor/listings/:listingId/decisions',
     schema: {
       params: listingParams,
-      headers: listingHeaders,
+      headers: commandHeaders,
       body: listingReviewInput,
       response: { 200: listingDecision, 201: listingDecision },
     },

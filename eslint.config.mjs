@@ -7,6 +7,7 @@ export default defineConfig([
   globalIgnores([
     '**/dist/**',
     '**/.next/**',
+    '**/storybook-static/**',
     '**/next-env.d.ts',
     'packages/api-client/src/generated.ts',
   ]),

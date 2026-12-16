@@ -1,5 +1,7 @@
 import { createReadStream } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { Readable } from 'node:stream'
+import sharp from 'sharp'
 import {
   GetObjectCommand,
   HeadObjectCommand,
@@ -9,13 +11,14 @@ import {
 } from '@aws-sdk/client-s3'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem } from '@auction/http'
-import { uploadTiming } from '../../constants/uploads.js'
+import { uploadLimits, uploadTiming } from '../../constants/uploads.js'
 import type { Upload } from './uploads.repository.js'
 
 export type UploadsStorageConfig = {
   endpoint: string
   region: string
   bucket: string
+  publicBucket: string
   accessKeyId: string
   secretAccessKey: string
   forcePathStyle: boolean
@@ -56,6 +59,33 @@ function isTemporary(error: unknown) {
           'ENOTFOUND',
         ].includes(String(error.code))))
   )
+}
+
+type PublicationFailureCode =
+  | 'SOURCE_READ_FAILED'
+  | 'SOURCE_VERIFICATION_FAILED'
+  | 'WEBP_CONVERSION_FAILED'
+  | 'PUBLIC_WRITE_FAILED'
+  | 'PUBLIC_VERIFICATION_FAILED'
+
+export class PhotoPublicationError extends Error {
+  constructor(
+    readonly failureCode: PublicationFailureCode,
+    cause: unknown,
+  ) {
+    super(failureCode, { cause })
+  }
+}
+
+async function publicationStep<T>(
+  failureCode: PublicationFailureCode,
+  run: () => Promise<T>,
+) {
+  try {
+    return await run()
+  } catch (error) {
+    throw new PhotoPublicationError(failureCode, error)
+  }
 }
 
 export function createUploadsStorage(config: UploadsStorageConfig) {
@@ -114,8 +144,85 @@ export function createUploadsStorage(config: UploadsStorageConfig) {
         )
   }
 
+  async function readOriginal(id: string) {
+    const source = await client.send(
+      new GetObjectCommand({ Bucket: config.bucket, Key: objectKey(id) }),
+      { abortSignal: AbortSignal.timeout(uploadTiming.storageTimeoutMs) },
+    )
+
+    if (
+      !source.Body ||
+      !source.ContentLength ||
+      source.ContentLength > uploadLimits.fileBytes
+    ) {
+      if (source.Body instanceof Readable) {
+        source.Body.destroy()
+      }
+
+      throw new Error('Invalid source photo size')
+    }
+
+    return source.Body.transformToByteArray()
+  }
+
   return {
     hasStoredObject,
+
+    async publishPhoto(id: string, publicKey: string, digest: string) {
+      const original = await publicationStep('SOURCE_READ_FAILED', () =>
+        readOriginal(id),
+      )
+
+      if (createHash('sha256').update(original).digest('hex') !== digest) {
+        throw new PhotoPublicationError(
+          'SOURCE_VERIFICATION_FAILED',
+          new Error('Source photo digest mismatch'),
+        )
+      }
+
+      // Применяем ориентацию до удаления EXIF, включая координаты съёмки.
+      const photo = await publicationStep('WEBP_CONVERSION_FAILED', () =>
+        sharp(original, { limitInputPixels: uploadLimits.pixels })
+          .autoOrient()
+          .webp()
+          .toBuffer(),
+      )
+
+      const target = { Bucket: config.publicBucket, Key: publicKey }
+      const sha256 = createHash('sha256').update(photo).digest('hex')
+
+      try {
+        await client.send(
+          new PutObjectCommand({
+            ...target,
+            Body: photo,
+            ContentType: 'image/webp',
+            Metadata: { sha256 },
+            IfNoneMatch: '*',
+          }),
+          { abortSignal: AbortSignal.timeout(uploadTiming.storageTimeoutMs) },
+        )
+      } catch (error) {
+        if (!isStatus(error, 412)) {
+          throw new PhotoPublicationError('PUBLIC_WRITE_FAILED', error)
+        }
+
+        // Запись могла пройти до перезапуска процесса или обрыва ответа S3.
+        await publicationStep('PUBLIC_VERIFICATION_FAILED', async () => {
+          const existing = await client.send(new HeadObjectCommand(target), {
+            abortSignal: AbortSignal.timeout(uploadTiming.storageTimeoutMs),
+          })
+
+          if (
+            existing.Metadata?.sha256 !== sha256 ||
+            existing.ContentLength !== photo.length ||
+            existing.ContentType !== 'image/webp'
+          ) {
+            throw new Error('Published photo does not match the reserved key')
+          }
+        })
+      }
+    },
 
     async readPhoto(id: string) {
       try {

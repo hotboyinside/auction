@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Auction MVP HTTP API
-  version: 1.0.0-draft.2
+  version: 1.0.0-draft.3
   description: Публичная граница мобильного веба, кабинета продавца и панели редактора. Правила исполнения и
     допущения описаны в api-contract.md.
   license:
@@ -3416,7 +3416,9 @@ paths:
       operationId: createAuctionDraft
       description: >-
         Редактор с действующей MFA-сессией. Редактор задаёт тему, порядок и расписание вручную. В черновике
-        допускается пустой список вещей.
+        допускается пустой список вещей. Время начала указывается со смещением UTC, timeZone содержит
+        название часового пояса IANA. В listings передаются проверенные редактором версии одобренных
+        вещей в порядке показа. При несовпадении версии вещи сервер возвращает 409 STATE_CONFLICT.
 
 
         Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
@@ -3473,6 +3475,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedJsonMediaType"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -3532,7 +3536,9 @@ paths:
       summary: Обновить черновик аукциона
       operationId: replaceAuctionDraft
       description: >-
-        Редактор с действующей MFA-сессией. Заменяет порядок вещей, тему и время до публикации. Для
+        Редактор с действующей MFA-сессией. Заменяет порядок вещей, тему и время до публикации.
+        Даже при правке только темы передаются сохранённые версии вещей. Если версия вещи изменилась,
+        сервер отклоняет всю правку с 409 STATE_CONFLICT и сохраняет прежний ETag аукциона. Для
         существующего опубликованного аукциона применяется процедура остановки или исправления условий.
 
 
@@ -3575,9 +3581,11 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/AuctionStateConflict"
         "412":
-          $ref: "#/components/responses/PreconditionFailed"
+          $ref: "#/components/responses/AuctionVersionConflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedJsonMediaType"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "428":
@@ -3601,7 +3609,10 @@ paths:
       operationId: publishAuction
       description: >-
         Редактор с действующей MFA-сессией. Редактор подтверждает наличие, стартовые цены и доставку для всех
-        вещей. Сервер защищает одновременную публикацию одной вещи в разных предстоящих аукционах.
+        вещей. Опубликовать непустой состав можно только до startsAt. Сервер проверяет одобренные версии
+        вещей, допуски продавцов, города и суммы. При изменении версии вещи после сохранения состава
+        редактор перечитывает условия и заново сохраняет черновик. Одна вещь не может одновременно
+        участвовать в двух предстоящих аукционах.
 
 
         Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
@@ -3638,7 +3649,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Publication"
         "201":
-          description: Аукцион опубликован; уведомления поставлены в очередь.
+          description: Аукцион опубликован. Задания для уведомлений продавцов сохранены в outbox.
           headers:
             Cache-Control:
               description: Закрытый или меняющийся ответ.
@@ -3658,9 +3669,11 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/AuctionStateConflict"
         "412":
-          $ref: "#/components/responses/PreconditionFailed"
+          $ref: "#/components/responses/AuctionVersionConflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedJsonMediaType"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "428":
@@ -4577,7 +4590,9 @@ paths:
       operationId: withdrawScheduledLot
       description: >-
         Редактор с действующей MFA-сессией. Редактор снимает лот с существенной ошибкой или отсутствующим
-        товаром до открытия. Открытый лот останавливается через переход аукциона, закрытый заказ ставится на
+        товаром до открытия. Снятие последнего ожидающего лота в аукционе scheduled переводит
+        аукцион в cancelled и сохраняет публичную ссылку. Для live и paused статус аукциона не меняется.
+        Открытый лот останавливается через переход аукциона, закрытый заказ ставится на
         паузу в сервисе сделок.
 
 
@@ -4627,6 +4642,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedJsonMediaType"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "429":
@@ -5153,6 +5170,11 @@ components:
         maxLength: 300
       description: Токен своей сессии из GET /me/session.
   headers:
+    CurrentAuctionETag:
+      description: Текущая версия аукциона для повторного чтения перед новым решением редактора.
+      schema:
+        type: string
+      example: '"v7"'
     PrivateNoStore:
       description: Закрытые данные сессии не кешируются браузером или общим прокси.
       required: true
@@ -5161,6 +5183,24 @@ components:
         const: private, no-store
       example: private, no-store
   responses:
+    AuctionStateConflict:
+      description: Публикация или правка невозможна в текущем состоянии. При конфликте состояния возвращается ETag аукциона. При повторном использовании ключа с другими данными ETag может отсутствовать.
+      headers:
+        ETag:
+          $ref: "#/components/headers/CurrentAuctionETag"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    AuctionVersionConflict:
+      description: Версия аукциона устарела. Перечитайте состав и условия перед подтверждением.
+      headers:
+        ETag:
+          $ref: "#/components/headers/CurrentAuctionETag"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     SessionOriginForbidden:
       description: Origin отсутствует или не совпадает с origin приложения.
       content:
@@ -5891,6 +5931,7 @@ components:
         startsAt:
           type: string
           format: date-time
+          description: Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
         timeZone:
           type: string
           minLength: 1
@@ -5931,6 +5972,7 @@ components:
         startsAt:
           type: string
           format: date-time
+          description: Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
         timeZone:
           type: string
           minLength: 1
@@ -5956,6 +5998,8 @@ components:
           format: date-time
     AuctionRules:
       type: object
+      additionalProperties: false
+      description: Начальная длительность не превышает максимальную.
       required:
         - initialDurationSeconds
         - extensionWindowSeconds
@@ -6120,7 +6164,10 @@ components:
           minLength: 1
           maxLength: 140
         thumbnailUrl:
-          type: string
+          description: До готовности публичной миниатюры поле обязательно и равно null. Клиент показывает заглушку.
+          type:
+            - string
+            - "null"
           format: uri-reference
         publicUrl:
           type: string
@@ -6358,6 +6405,15 @@ components:
         submittedAt:
           type: string
           format: date-time
+    AuctionDraftListing:
+      type: object
+      required: [id, version]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        version:
+          $ref: "#/components/schemas/Version"
+      additionalProperties: false
     AuctionDraftInput:
       type: object
       required:
@@ -6366,7 +6422,7 @@ components:
         - startsAt
         - timeZone
         - rules
-        - listingIds
+        - listings
       properties:
         title:
           type: string
@@ -6379,16 +6435,18 @@ components:
         startsAt:
           type: string
           format: date-time
+          description: Время старта в UTC с точностью до миллисекунд. При записи дробные разряды после третьего отбрасываются без округления.
         timeZone:
           type: string
           minLength: 1
           maxLength: 80
         rules:
           $ref: "#/components/schemas/AuctionRules"
-        listingIds:
+        listings:
           type: array
+          description: Вещи в порядке показа с версиями, проверенными редактором. Каждый ID встречается только один раз, даже при разных версиях.
           items:
-            $ref: "#/components/schemas/Id"
+            $ref: "#/components/schemas/AuctionDraftListing"
           maxItems: 100
           uniqueItems: true
       additionalProperties: false

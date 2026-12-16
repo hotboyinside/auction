@@ -1,4 +1,6 @@
 **/dist
 **/.next
+**/storybook-static
 **/next-env.d.ts
 packages/api-client/src/generated.ts
+docs/prototype/styles/tokens.css

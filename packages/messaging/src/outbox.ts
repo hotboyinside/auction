@@ -73,7 +73,7 @@ export function createOutbox(
         const shouldQuarantine = job.attempts >= deliverySettings.maxAttempts
         const failure = await pool.query(
           `UPDATE ${table} SET lease_id = NULL, lease_until = NULL, last_error = $3,
-             quarantined_at = CASE WHEN $4 THEN clock_timestamp() END,
+             quarantined_at = CASE WHEN $4 THEN clock_timestamp() ELSE NULL END,
              available_at = clock_timestamp() + $5 * interval '1 millisecond'
            WHERE id = $1 AND lease_id = $2`,
           [job.id, leaseId, code, shouldQuarantine, retryDelayMs(job.attempts)],

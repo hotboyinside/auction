@@ -2,18 +2,14 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import {
-  HttpProblem,
-  requireActorRole,
-  requireSessionActor,
-} from '@auction/http'
+import { HttpProblem, requireActorRole } from '@auction/http'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { PoolClient } from 'pg'
 import {
   uploadTempDirectoryPrefix,
   uploadTiming,
 } from '../../constants/uploads.js'
-import { createGuestContext } from '../auth/guest-context.js'
+import { createRequestAccess } from '../../utils/request-access.js'
 import type { createSessionService } from '../auth/session/session.service.js'
 import { createUploadConcurrency } from './uploads.concurrency.js'
 import { inspectListingPhoto, readUploadForm } from './uploads.multipart.js'
@@ -27,38 +23,28 @@ export function createUploadsController(
   service: ReturnType<typeof createUploadsService>,
   config: { secret: string; origin: string },
 ) {
-  const guestContext = createGuestContext(config)
+  const { requireSession, requireWriteProtection } = createRequestAccess(
+    sessions,
+    config,
+  )
+
   const concurrency = createUploadConcurrency()
 
-  async function getWriteActor(request: CreateRequest, client?: PoolClient) {
-    const session = requireSessionActor(
-      await sessions.current(request.headers.cookie, client),
-    )
+  async function requireUploadAccess(
+    request: CreateRequest,
+    client?: PoolClient,
+  ) {
+    const session = await requireSession(request, client)
+    requireWriteProtection(request, session)
+    requireActorRole(sessions.actor(session), 'seller')
 
-    const csrf = request.headers['x-csrf-token']
-
-    if (
-      !guestContext.isAllowedOrigin(request.headers.origin) ||
-      !sessions.hasValidCsrf(
-        session,
-        typeof csrf === 'string' ? csrf : undefined,
-      )
-    ) {
-      throw new HttpProblem(
-        403,
-        apiErrorCodes.forbidden,
-        'A valid origin and CSRF token are required',
-      )
-    }
-
-    return sessions.actor(session)
+    return session.userId
   }
 
   return {
     async create(request: CreateRequest, reply: FastifyReply) {
-      const actor = await getWriteActor(request)
-      requireActorRole(actor, 'seller')
-      const release = concurrency.tryAcquire(actor.userId)
+      const actorId = await requireUploadAccess(request)
+      const release = concurrency.tryAcquire(actorId)
 
       if (!release) {
         reply.header('Retry-After', uploadTiming.retryAfterSeconds)
@@ -91,10 +77,10 @@ export function createUploadsController(
         const input = await inspectListingPhoto(path)
         const result = await service.create(
           {
-            actorId: actor.userId,
+            actorId,
             key: request.headers['idempotency-key'],
             async authorize(client) {
-              requireActorRole(await getWriteActor(request, client), 'seller')
+              await requireUploadAccess(request, client)
             },
           },
           input,
@@ -118,9 +104,7 @@ export function createUploadsController(
     },
 
     async status(request: StatusRequest, reply: FastifyReply) {
-      const session = requireSessionActor(
-        await sessions.current(request.headers.cookie),
-      )
+      const session = await requireSession(request)
 
       return reply.send(
         await service.status(session.userId, request.params.uploadId),

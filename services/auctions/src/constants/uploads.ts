@@ -13,3 +13,8 @@ export const uploadTiming = {
   receiveTimeoutMs: 30_000,
   retryAfterSeconds: 2,
 } as const
+
+export const photoPublicationTiming = {
+  idlePollMs: 1_000,
+  leaseMs: 60_000,
+} as const

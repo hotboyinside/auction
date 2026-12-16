@@ -6,11 +6,11 @@ import {
   type SessionIntent,
 } from '@auction/http'
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { createRequestAccess } from '../../../utils/request-access.js'
 import {
   verifyLocalEditorAssertion,
   type LocalEditorAssertion,
 } from '../editor/local-identity.js'
-import { createGuestContext } from '../guest-context.js'
 import type { SessionRepository } from '../session/session.repository.js'
 import { createSessionService } from '../session/session.service.js'
 import { equalCredentials } from '../utils/credentials.js'
@@ -37,8 +37,11 @@ export function createIdentityController(
   repository: SessionRepository,
   { origin, secret, dealsToken, localEditorSecret }: IdentityOptions,
 ) {
-  const guestContext = createGuestContext({ origin, secret })
   const service = createSessionService(repository, secret)
+  const { requireWriteProtection } = createRequestAccess(service, {
+    origin,
+    secret,
+  })
 
   return {
     async authenticateService(request: FastifyRequest) {
@@ -62,21 +65,8 @@ export function createIdentityController(
         await service.current(request.headers.cookie).catch(unavailable),
       )
 
-      const csrf = request.headers['x-csrf-token']
-
-      if (
-        request.body.intent === 'write' &&
-        (!guestContext.isAllowedOrigin(request.headers.origin) ||
-          !service.hasValidCsrf(
-            session,
-            typeof csrf === 'string' ? csrf : undefined,
-          ))
-      ) {
-        throw new HttpProblem(
-          403,
-          apiErrorCodes.forbidden,
-          'A valid origin and CSRF token are required',
-        )
+      if (request.body.intent === 'write') {
+        requireWriteProtection(request, session)
       }
 
       return service.actor(session)

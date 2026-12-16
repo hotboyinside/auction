@@ -1,0 +1,50 @@
+@use 'functions' as *;
+@use 'palette';
+@use 'themes';
+
+:root {
+  --font: 'Onest', 'Segoe UI', Arial, sans-serif;
+  --tracking-display: -0.04em;
+  --tracking-metric: -0.02em;
+  --font-caption: #{to-rem(13px)};
+  --font-body: #{to-rem(16px)};
+  --font-subheading: #{to-rem(20px)};
+  --font-heading: #{to-rem(25px)};
+  --font-title: #{to-rem(31.25px)};
+  --font-display: clamp(#{to-rem(40px)}, 7vw, #{to-rem(80px)});
+  --font-metric: clamp(#{to-rem(25px)}, 5.3vw, #{to-rem(50px)});
+  --font-metric-pair: clamp(#{to-rem(25px)}, 9.5cqi, #{to-rem(50px)});
+  --weight-medium: 600;
+  --weight-strong: 700;
+  --leading-body: 1.5;
+  --leading-heading: 1.12;
+
+  --space-1: #{to-rem(4px)};
+  --space-2: #{to-rem(8px)};
+  --space-3: #{to-rem(12px)};
+  --space-4: #{to-rem(16px)};
+  --space-5: #{to-rem(20px)};
+  --space-6: #{to-rem(24px)};
+  --space-8: #{to-rem(32px)};
+  --space-10: #{to-rem(40px)};
+  --space-12: #{to-rem(48px)};
+  --space-16: #{to-rem(64px)};
+
+  --radius-sm: #{to-rem(8px)};
+  --radius-control: #{to-rem(12px)};
+  --radius-photo: #{to-rem(16px)};
+  --radius-panel: #{to-rem(24px)};
+  --radius-full: 100vmax;
+  --control-min: #{to-rem(44px)};
+  --focus-width: 3px;
+  --focus-gap: 3px;
+  --page-gutter: var(--space-4);
+  --page-width: #{to-rem(1216px)};
+  --dialog-width: #{to-rem(496px)};
+}
+
+@media (min-width: to-rem(720px)) {
+  :root {
+    --page-gutter: var(--space-8);
+  }
+}

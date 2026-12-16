@@ -39,6 +39,8 @@ async function problem(response: Response, status: number, code: string) {
   assert.match(response.headers.get('cache-control') ?? '', /no-store/)
   const body = await response.json()
   assert.equal(body.code, code)
+
+  return body.title
 }
 
 test(
@@ -59,7 +61,19 @@ test(
     })
 
     await problem(await upload(seller, image), 403, 'FORBIDDEN')
+    const denied = await upload({ ...seller, csrfToken: 'invalid' }, image)
+    assert.equal(
+      await problem(denied, 403, 'FORBIDDEN'),
+      'A valid origin and CSRF token are required',
+    )
     await approveSeller(seller)
+    await problem(
+      await upload(seller, image, randomUUID(), 'listing_photo', {
+        origin: 'https://other.example.test',
+      }),
+      403,
+      'FORBIDDEN',
+    )
     await problem(
       await upload(seller, image, randomUUID(), 'listing_photo', {
         'x-csrf-token': 'invalid',

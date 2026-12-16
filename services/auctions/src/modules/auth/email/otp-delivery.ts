@@ -98,7 +98,7 @@ export function createOtpDelivery(pool: Pool, secret: string) {
     async finish(id: string, leaseId: string, delivered: boolean) {
       const result = await pool.query(
         `UPDATE auctions.email_challenge_outbox
-            SET delivered_at = CASE WHEN $3 THEN clock_timestamp() END,
+            SET delivered_at = CASE WHEN $3 THEN clock_timestamp() ELSE NULL END,
                 available_at = clock_timestamp() + $4 * interval '1 millisecond',
                 lease_id = NULL, lease_until = NULL
           WHERE challenge_id = $1 AND lease_id = $2`,

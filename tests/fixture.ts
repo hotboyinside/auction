@@ -9,7 +9,7 @@ export function runFixtureSql(
   variable: 'id' | 'email',
   value: string,
 ) {
-  execFileSync(
+  return execFileSync(
     'docker',
     [
       'compose',
@@ -18,12 +18,17 @@ export function runFixtureSql(
       'postgres',
       'sh',
       '-ec',
-      'PGPASSWORD="$AUCTION_DB_OWNER_PASSWORD" exec psql -w -X -h 127.0.0.1 -U auctions_owner -d auctions -v ON_ERROR_STOP=1 -v "$1"',
+      'PGPASSWORD="$AUCTION_DB_OWNER_PASSWORD" exec psql -w -XAtq -h 127.0.0.1 -U auctions_owner -d auctions -v ON_ERROR_STOP=1 -v "$1"',
       'psql',
       variable + '=' + value,
     ],
-    { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 10_000 },
-  )
+    {
+      input,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: 10_000,
+    },
+  ).trim()
 }
 
 // Invoke the local database owner. The public API provides no fixture write route.

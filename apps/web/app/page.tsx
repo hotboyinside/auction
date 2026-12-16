@@ -25,7 +25,7 @@ export default async function Home() {
   const snapshot = fixtureEnabled ? await readFixture() : undefined
 
   return (
-    <main>
+    <main className="foundation">
       <section className="panel" aria-labelledby="title">
         <h1 id="title">Секция</h1>
         <p>Аукционы коллекционных вещей</p>

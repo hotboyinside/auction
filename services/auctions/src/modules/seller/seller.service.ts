@@ -5,7 +5,8 @@ import type {
   CommandOutcome,
   createIdempotentCommands,
 } from '@auction/postgres'
-import type { PoolClient } from 'pg'
+import { defaultPageSize } from '../../constants/pagination.js'
+import type { WriteContext } from '../../utils/commands.js'
 import { equalCredentials, hmac } from '../auth/utils/credentials.js'
 import type {
   ReviewInput,
@@ -15,13 +16,6 @@ import type {
   SellerRepository,
   SellerStatus,
 } from './seller.repository.js'
-
-type WriteContext = {
-  actorId: string
-  key: string
-  ifMatch: string | undefined
-  authorize: (client: PoolClient) => Promise<void>
-}
 
 const reviewStatuses = {
   approve: 'approved',
@@ -147,7 +141,7 @@ export function createSellerService(
         ? decodeCursor(query.cursor, actorId, query.status)
         : undefined
 
-      const limit = query.limit === undefined ? 20 : Number(query.limit)
+      const limit = Number(query.limit ?? defaultPageSize)
       const rows = await repository.list(query.status, cursor, limit + 1)
       const last = rows.length > limit ? rows[limit - 1] : undefined
       let nextCursor: string | null = null

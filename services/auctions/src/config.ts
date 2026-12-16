@@ -100,20 +100,29 @@ export function readConfig(env: Env = process.env) {
   const storageAccessKey = env.AUCTIONS_S3_ACCESS_KEY_ID
   const storageSecretKey = env.AUCTIONS_S3_SECRET_ACCESS_KEY
   const storageBucket = env.AUCTIONS_S3_PRIVATE_BUCKET
+  const publicBucket = env.AUCTIONS_S3_PUBLIC_BUCKET
 
   if (
     (storageEndpoint ||
       storageAccessKey !== undefined ||
       storageSecretKey !== undefined ||
-      storageBucket !== undefined) &&
+      storageBucket !== undefined ||
+      publicBucket !== undefined) &&
     (!storageEndpoint ||
       !storageAccessKey?.trim() ||
       !storageSecretKey?.trim() ||
       !storageBucket?.trim() ||
+      !publicBucket?.trim() ||
       !emailChallenge)
   ) {
     throw new Error(
-      'Uploads require AUCTIONS_S3_ENDPOINT, AUCTIONS_S3_ACCESS_KEY_ID, AUCTIONS_S3_SECRET_ACCESS_KEY, AUCTIONS_S3_PRIVATE_BUCKET and email authentication',
+      'Uploads require AUCTIONS_S3_ENDPOINT, AUCTIONS_S3_ACCESS_KEY_ID, AUCTIONS_S3_SECRET_ACCESS_KEY, AUCTIONS_S3_PRIVATE_BUCKET, AUCTIONS_S3_PUBLIC_BUCKET and email authentication',
+    )
+  }
+
+  if (publicBucket && publicBucket.trim() === storageBucket?.trim()) {
+    throw new Error(
+      'AUCTIONS_S3_PUBLIC_BUCKET must differ from AUCTIONS_S3_PRIVATE_BUCKET',
     )
   }
 
@@ -128,11 +137,16 @@ export function readConfig(env: Env = process.env) {
   }
 
   const uploadsStorage =
-    storageEndpoint && storageAccessKey && storageSecretKey && storageBucket
+    storageEndpoint &&
+    storageAccessKey &&
+    storageSecretKey &&
+    storageBucket &&
+    publicBucket
       ? {
           endpoint: storageEndpoint.origin,
           region: readString(env, 'AUCTIONS_S3_REGION', 'us-east-1'),
-          bucket: storageBucket,
+          bucket: storageBucket.trim(),
+          publicBucket: publicBucket.trim(),
           accessKeyId: storageAccessKey,
           secretAccessKey: storageSecretKey,
           forcePathStyle: readBoolean(

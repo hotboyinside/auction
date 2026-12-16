@@ -85,24 +85,67 @@ const appPsql = [
   'psql',
 ]
 
-export async function reviewDuringAccountChange(
+export function reviewDuringAccountChange(
   accountId: string,
   startReview: () => Promise<Response>,
   applyChange: (execute: (sql: string) => void) => void,
 ) {
-  const lock = spawn('docker', [...appPsql, '-v', 'owner=' + accountId], {
+  return withRowLock('accounts', accountId, 1, startReview, applyChange)
+}
+
+export function raceOnListing(
+  listingId: string,
+  first: () => Promise<Response>,
+  second: () => Promise<Response>,
+) {
+  return withRowLock('listings', listingId, 2, () =>
+    Promise.all([first(), second()] as const),
+  )
+}
+
+export function raceOnAuction(
+  auctionId: string,
+  first: () => Promise<Response>,
+  second: () => Promise<Response>,
+) {
+  return withRowLock('auction_events', auctionId, 2, () =>
+    Promise.all([first(), second()] as const),
+  )
+}
+
+// Второй запрос может ждать первый, который уже ждёт блокировку теста.
+// Считаем разные процессы во всей цепочке ожидания именно этой транзакции.
+const countWaiters = `
+  WITH RECURSIVE blocked(pid) AS (
+    SELECT :'blocker'::int
+    UNION
+    SELECT a.pid FROM pg_stat_activity a
+    JOIN blocked b ON b.pid = ANY(pg_blocking_pids(a.pid))
+    WHERE a.usename = current_user AND a.datname = current_database()
+  )
+  SELECT count(*) FROM blocked WHERE pid <> :'blocker'::int;
+`
+
+async function withRowLock<T>(
+  table: 'accounts' | 'listings' | 'auction_events',
+  rowId: string,
+  expectedWaiters: number,
+  start: () => Promise<T>,
+  applyChange?: (execute: (sql: string) => void) => void,
+) {
+  const lock = spawn('docker', [...appPsql, '-v', 'owner=' + rowId], {
     stdio: ['pipe', 'pipe', 'inherit'],
     timeout: 8_000,
   })
 
   const exited = once(lock, 'exit')
   const lines = createInterface({ input: lock.stdout })
-  let review: Promise<Response> | undefined
+  let pending: Promise<T> | undefined
 
   try {
     const locked = once(lines, 'line')
     lock.stdin.write(
-      "BEGIN;\nSELECT id FROM auctions.accounts WHERE id = :'owner' FOR NO KEY UPDATE \\gset\nSELECT pg_backend_pid();\n",
+      `BEGIN;\nSELECT id FROM auctions.${table} WHERE id = :'owner' FOR NO KEY UPDATE \\gset\nSELECT pg_backend_pid();\n`,
     )
     const pid = await Promise.race([
       locked.then(([line]) => String(line)),
@@ -111,41 +154,48 @@ export async function reviewDuringAccountChange(
 
     assert.match(pid, /^\d+$/)
 
-    review = startReview()
-    let isWaiting = false
+    pending = start()
+    // Собираем ошибку запроса и при неудаче самого барьера.
+    pending.catch(() => undefined)
+    let waiters = 0
 
-    for (let attempt = 0; attempt < 20 && !isWaiting; attempt++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
       const blocking = execFileSync(
         'docker',
         [...appPsql, '-v', 'blocker=' + pid],
         {
-          input:
-            "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE usename = current_user AND :'blocker'::int = ANY(pg_blocking_pids(pid)));",
+          input: countWaiters,
           encoding: 'utf8',
           timeout: 2_000,
         },
       )
 
-      isWaiting = blocking.trim() === 't'
+      waiters = Number(blocking.trim())
 
-      if (!isWaiting) {
-        await delay(25)
+      if (waiters >= expectedWaiters) {
+        break
       }
+
+      await delay(25)
     }
 
-    assert.ok(isWaiting, 'The review should be waiting for the account lock')
-    applyChange((sql) => lock.stdin.write(sql + '\n'))
+    assert.equal(
+      waiters,
+      expectedWaiters,
+      `Expected ${expectedWaiters} blocked requests on ${table}, found ${waiters}`,
+    )
+    applyChange?.((sql) => lock.stdin.write(sql + '\n'))
     lock.stdin.end('COMMIT;\n')
     assert.equal((await exited)[0], 0)
 
-    return await review
+    return await pending
   } finally {
     if (!lock.stdin.destroyed && !lock.stdin.writableEnded) {
       lock.stdin.end('ROLLBACK;\n')
     }
 
     await exited
-    await review?.catch(() => undefined)
+    await pending?.catch(() => undefined)
     lines.close()
   }
 }

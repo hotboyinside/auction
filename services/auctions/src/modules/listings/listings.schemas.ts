@@ -1,4 +1,11 @@
 import type { components } from '@auction/api-client'
+import {
+  uuid,
+  timestamp,
+  nullableId,
+  pageQuery,
+  page,
+} from '../../utils/resource-schemas.js'
 
 export type ListingCreateInput = components['schemas']['ListingCreateInput']
 export type ListingInput = components['schemas']['ListingInput']
@@ -9,9 +16,6 @@ export type ReviewDecision = components['schemas']['ReviewDecision']
 export type Submission = components['schemas']['Submission']
 export type Category = components['schemas']['Category']
 
-const uuid = { type: 'string', format: 'uuid' } as const
-const timestamp = { type: 'string', format: 'date-time' } as const
-const nullableId = { anyOf: [uuid, { type: 'null' }] } as const
 const reason = { type: 'string', minLength: 1, maxLength: 1000 } as const
 const positivePrice = {
   type: 'integer',
@@ -41,24 +45,6 @@ export const listingPhotoParams = {
   type: 'object',
   required: ['listingId', 'photoId'],
   properties: { listingId: uuid, photoId: uuid },
-} as const
-
-export const listingHeaders = {
-  type: 'object',
-  required: ['idempotency-key'],
-  properties: {
-    'idempotency-key': uuid,
-    'if-match': { type: 'string', minLength: 1, maxLength: 128 },
-  },
-} as const
-
-export const pageQuery = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    cursor: { type: 'string', minLength: 1, maxLength: 512 },
-    limit: { type: 'string', pattern: '^(?:[1-9]|[1-9][0-9]|100)$' },
-  },
 } as const
 
 export const editorListingQuery = {
@@ -172,21 +158,6 @@ const category = {
   required: ['id', 'name', 'parentId'],
   properties: { id: uuid, name: { type: 'string' }, parentId: nullableId },
 } as const
-
-function page<T>(items: T) {
-  return {
-    type: 'object',
-    required: ['data', 'pagination'],
-    properties: {
-      data: { type: 'array', items },
-      pagination: {
-        type: 'object',
-        required: ['nextCursor'],
-        properties: { nextCursor: { type: ['string', 'null'] } },
-      },
-    },
-  } as const
-}
 
 export const listingPage = page(listingResponse)
 export const categoryPage = page(category)

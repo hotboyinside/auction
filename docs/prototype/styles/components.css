@@ -2,7 +2,7 @@
 body { margin: 0; font: var(--font-body)/var(--leading-body) var(--font); background: var(--color-background-primary); color: var(--color-text-primary); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
 h1, h2, h3 { line-height: var(--leading-heading); font-weight: var(--weight-strong); text-wrap: balance; overflow-wrap: anywhere; }
-h1 { font-size: var(--font-title); letter-spacing: -.045em; }
+h1 { font-size: var(--font-title); letter-spacing: var(--tracking-display); }
 h2 { font-size: var(--font-heading); letter-spacing: -.035em; }
 h3 { font-size: var(--font-subheading); letter-spacing: -.025em; }
 p { text-wrap: pretty; }
@@ -89,7 +89,7 @@ button { cursor: pointer; }
 .ledger dt { color: var(--color-text-secondary); }
 .ledger dd { text-align: right; overflow-wrap: anywhere; font-weight: var(--weight-strong); }
 .money { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); white-space: nowrap; }
-.price > strong, .timer > strong { display: block; font-size: var(--font-metric); line-height: var(--leading-heading); letter-spacing: -.04em; }
+.price > strong, .timer > strong { display: block; font-size: var(--font-metric); line-height: var(--leading-heading); letter-spacing: var(--tracking-metric); }
 .price[data-size="compact"] > strong { font-size: var(--font-body); letter-spacing: 0; }
 .timer > strong { color: var(--color-auction-timer); }
 .timer[data-tone="warning"] > strong { color: var(--color-warning-text); }

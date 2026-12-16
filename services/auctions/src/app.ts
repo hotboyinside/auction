@@ -3,6 +3,7 @@ import type { HttpAppOptions } from '@auction/http'
 import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
+import { auctionsRoutes } from './routes/auctions.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
 import { otpDeliveryRoutes } from './routes/otp-delivery.routes.js'
@@ -12,6 +13,7 @@ import { sellerRoutes } from './routes/seller.routes.js'
 import { uploadsRoutes } from './routes/uploads.routes.js'
 import { listingsRoutes } from './routes/listings.routes.js'
 import { createUploadsStorage } from './modules/uploads/uploads.storage.js'
+import { photoPublisher } from './plugins/photo-publisher.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
@@ -59,6 +61,7 @@ export function buildApp({
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
     app.register(sessionRoutes, emailChallenge)
+    app.register(auctionsRoutes, emailChallenge)
     app.register(sellerRoutes, emailChallenge)
 
     app.register(async (scope) => {
@@ -69,6 +72,7 @@ export function buildApp({
       if (storage) {
         scope.addHook('onClose', async () => storage.close())
         scope.register(uploadsRoutes, { ...emailChallenge, storage })
+        scope.register(photoPublisher, { storage })
       }
 
       scope.register(listingsRoutes, {

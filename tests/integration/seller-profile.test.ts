@@ -9,7 +9,7 @@ import {
   type TestSession,
 } from '../auth-fixture.js'
 import { origin } from '../fixture.js'
-import { reviewDuringAccountChange } from '../seller-fixture.js'
+import { reviewDuringAccountChange, writeHeaders } from '../seller-fixture.js'
 
 const ownPath = '/api/v1/me/seller-profile'
 const editorPath = '/api/v1/editor/seller-profiles'
@@ -58,7 +58,10 @@ async function problem(response: Response, status: number, code: string) {
     response.headers.get('content-type') ?? '',
     /^application\/problem\+json/,
   )
-  assert.equal(((await response.json()) as { code: string }).code, code)
+  const body = await response.json()
+  assert.equal(body.code, code)
+
+  return body.title
 }
 
 async function profile(response: Response, status: number) {
@@ -136,6 +139,19 @@ test(
     await problem(await get(ownPath), 401, 'SESSION_REQUIRED')
     await problem(await get(ownPath, owner), 404, 'NOT_FOUND')
     await problem(await get(editorPath, owner), 403, 'FORBIDDEN')
+
+    for (const header of ['origin', 'x-csrf-token']) {
+      const headers = new Headers(writeHeaders(owner, randomUUID()))
+      headers.set('content-type', 'application/json')
+      headers.delete(header)
+      const response = await fetch(origin + ownPath, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(initial),
+      })
+
+      await problem(response, 403, 'FORBIDDEN')
+    }
 
     await problem(
       await write(
@@ -241,6 +257,16 @@ test(
       created.body,
     )
     await problem(await get(editPath, other), 403, 'FORBIDDEN')
+    const denied = await write(
+      reviewPath,
+      'POST',
+      { ...owner, csrfToken: 'invalid' },
+      review,
+      randomUUID(),
+      created.etag,
+    )
+
+    assert.equal(await problem(denied, 403, 'FORBIDDEN'), 'Access denied')
     await problem(
       await write(reviewPath, 'POST', editor, review, randomUUID()),
       428,

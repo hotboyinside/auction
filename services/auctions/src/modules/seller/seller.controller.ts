@@ -1,12 +1,8 @@
-import { apiErrorCodes } from '@auction/api-client/error-codes'
-import {
-  HttpProblem,
-  requireActorRole,
-  requireSessionActor,
-} from '@auction/http'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { PoolClient } from 'pg'
-import { createGuestContext } from '../auth/guest-context.js'
+import {
+  createRequestAccess,
+  type CommandHeaders,
+} from '../../utils/request-access.js'
 import type { createSessionService } from '../auth/session/session.service.js'
 import type {
   ReviewInput,
@@ -15,11 +11,6 @@ import type {
 } from './seller.repository.js'
 import { sellerETag, type createSellerService } from './seller.service.js'
 
-type WriteHeaders = {
-  'idempotency-key': string
-  'if-match'?: string
-  'x-csrf-token'?: string
-}
 type SellerParams = { sellerId: string }
 
 export function createSellerController(
@@ -27,70 +18,21 @@ export function createSellerController(
   service: ReturnType<typeof createSellerService>,
   config: { origin: string; secret: string },
 ) {
-  const guestContext = createGuestContext(config)
-
-  async function getActor(
-    request: FastifyRequest,
-    role?: 'editor',
-    client?: PoolClient,
-  ) {
-    const session = requireSessionActor(
-      await sessions.current(request.headers.cookie, client),
-    )
-
-    const actor = sessions.actor(session)
-
-    if (role) {
-      requireActorRole(actor, role)
-    }
-
-    return { session, actor }
-  }
-
-  async function getWriteContext(
-    request: FastifyRequest<{ Headers: WriteHeaders }>,
-    role?: 'editor',
-  ) {
-    async function authorize(client?: PoolClient) {
-      const { session, actor } = await getActor(request, role, client)
-
-      if (
-        !guestContext.isAllowedOrigin(request.headers.origin) ||
-        !sessions.hasValidCsrf(session, request.headers['x-csrf-token'])
-      ) {
-        throw new HttpProblem(
-          403,
-          apiErrorCodes.forbidden,
-          'A valid origin and CSRF token are required',
-        )
-      }
-
-      return actor.userId
-    }
-
-    return {
-      actorId: await authorize(),
-      key: request.headers['idempotency-key'],
-      ifMatch: request.headers['if-match'],
-      async authorize(client: PoolClient) {
-        await authorize(client)
-      },
-    }
-  }
+  const { getAudience, getWriteContext } = createRequestAccess(sessions, config)
 
   return {
     async getOwn(request: FastifyRequest, reply: FastifyReply) {
-      const { actor } = await getActor(request)
-      const profile = await service.forOwner(actor.userId)
+      const { actorId } = await getAudience(request, 'owner')
+      const profile = await service.forOwner(actorId)
 
       return reply.header('ETag', sellerETag(profile.version)).send(profile)
     },
 
     async replace(
-      request: FastifyRequest<{ Headers: WriteHeaders; Body: SellerInput }>,
+      request: FastifyRequest<{ Headers: CommandHeaders; Body: SellerInput }>,
       reply: FastifyReply,
     ) {
-      const context = await getWriteContext(request)
+      const context = await getWriteContext(request, 'authenticated')
       const result = await service.replace(context, request.body)
 
       return reply
@@ -105,16 +47,16 @@ export function createSellerController(
       }>,
       reply: FastifyReply,
     ) {
-      const { actor } = await getActor(request, 'editor')
+      const { actorId } = await getAudience(request, 'editor')
 
-      return reply.send(await service.list(actor.userId, request.query))
+      return reply.send(await service.list(actorId, request.query))
     },
 
     async getForReview(
       request: FastifyRequest<{ Params: SellerParams }>,
       reply: FastifyReply,
     ) {
-      await getActor(request, 'editor')
+      await getAudience(request, 'editor')
       const profile = await service.forEditor(request.params.sellerId)
 
       return reply.header('ETag', sellerETag(profile.version)).send(profile)
@@ -123,7 +65,7 @@ export function createSellerController(
     async review(
       request: FastifyRequest<{
         Params: SellerParams
-        Headers: WriteHeaders
+        Headers: CommandHeaders
         Body: ReviewInput
       }>,
       reply: FastifyReply,
