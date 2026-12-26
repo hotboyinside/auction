@@ -1,0 +1,21 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+
+  legend {
+    max-width: 100%;
+    padding: 0;
+    margin-bottom: var(--space-3);
+    font-size: var(--font-subheading);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-metric);
+    line-height: var(--leading-heading);
+  }
+}

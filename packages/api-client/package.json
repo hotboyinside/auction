@@ -4,6 +4,14 @@
   "type": "module",
   "exports": {
     ".": "./src/types.ts",
+    "./auction-statuses": {
+      "types": "./src/auction-statuses.ts",
+      "default": "./dist/auction-statuses.js"
+    },
+    "./lot-statuses": {
+      "types": "./src/lot-statuses.ts",
+      "default": "./dist/lot-statuses.js"
+    },
     "./error-codes": {
       "types": "./src/error-codes.ts",
       "default": "./dist/error-codes.js"

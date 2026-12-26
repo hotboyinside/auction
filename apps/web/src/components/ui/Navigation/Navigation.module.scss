@@ -1,0 +1,27 @@
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  max-width: 100%;
+
+  a {
+    text-decoration: none;
+    color: var(--color-text-secondary);
+    border-bottom: 2px solid transparent;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        color var(--motion-fast) var(--ease-standard),
+        border-bottom-color var(--motion-normal) var(--ease-standard);
+    }
+  }
+
+  a:hover {
+    border-bottom-color: currentColor;
+  }
+
+  a[aria-current='page'] {
+    border-bottom-color: var(--color-action-primary);
+    color: var(--color-text-primary);
+  }
+}

@@ -73,6 +73,7 @@ test('invalid runtime configuration fails before startup', () => {
 test('production email login requires both mail relay settings', () => {
   const production = {
     NODE_ENV: 'production',
+    AUCTIONS_CATALOG_CURSOR_SECRET: 'catalog-cursor-secret-for-tests-only',
     AUCTIONS_DATABASE_URL: 'postgres://localhost/auctions',
   }
 
@@ -118,6 +119,7 @@ test('editor simulator is local and inter-service authorization requires a crede
       readAuctionsConfig({
         NODE_ENV: 'production',
         AUCTIONS_DATABASE_URL: 'postgres://localhost/auctions',
+        AUCTIONS_CATALOG_CURSOR_SECRET: 'catalog-cursor-secret-for-tests-only',
         AUCTIONS_LOCAL_IDP_SECRET: token,
       }),
     /AUCTIONS_LOCAL_IDP_SECRET/,

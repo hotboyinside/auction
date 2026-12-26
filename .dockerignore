@@ -1,4 +1,6 @@
 .git
+.agents
+.codex
 **/node_modules
 **/.next
 **/storybook-static

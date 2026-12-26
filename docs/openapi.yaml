@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Auction MVP HTTP API
-  version: 1.0.0-draft.3
+  version: 1.0.0-draft.4
   description: Публичная граница мобильного веба, кабинета продавца и панели редактора. Правила исполнения и
     допущения описаны в api-contract.md.
   license:
@@ -289,8 +289,8 @@ paths:
       summary: Получить опубликованные аукционы
       operationId: listAuctions
       description: >-
-        Гость или участник. Черновики скрыты. Список текущих и ближайших событий; завершённый аукцион доступен
-        по ссылке.
+        Гость или участник. Список текущих и ближайших событий в порядке возрастания startsAt и id.
+        Курсор привязан к фильтру status. Черновики скрыты. Завершённые и отменённые аукционы доступны по ссылке.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -380,7 +380,7 @@ paths:
       summary: Получить очередь лотов
       operationId: listAuctionLots
       description: >-
-        Гость или участник. Опубликованные лоты в зафиксированном порядке. Курсор для очереди привязан к
+        Гость или участник. Опубликованные лоты в зафиксированном порядке, включая снятые. Курсор очереди привязан к
         аукциону.
 
 
@@ -5990,6 +5990,10 @@ components:
           format: uri-reference
         rules:
           $ref: "#/components/schemas/AuctionRules"
+        publicReasonCode:
+          $ref: "#/components/schemas/PublicReasonCode"
+        publicReason:
+          $ref: "#/components/schemas/PublicReason"
         resumeAt:
           description: Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
           type:
@@ -6068,6 +6072,19 @@ components:
           anyOf:
             - $ref: "#/components/schemas/PublicOutcome"
             - type: "null"
+    PublicReasonCode:
+      description: Стабильный код для локализации системной причины. Поле отсутствует, когда причины нет.
+      type: string
+      enum:
+        - lot_withdrawn
+        - all_lots_withdrawn
+    PublicReason:
+      description: Публичное объяснение на английском для случая, когда перевод недоступен. Комментарий редактора остаётся закрытым.
+      anyOf:
+        - type: string
+          minLength: 1
+          maxLength: 600
+        - type: "null"
     PublicOutcome:
       type: object
       required:
@@ -6089,12 +6106,10 @@ components:
           anyOf:
             - $ref: "#/components/schemas/AmountMinor"
             - type: "null"
+        publicReasonCode:
+          $ref: "#/components/schemas/PublicReasonCode"
         publicReason:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 600
-            - type: "null"
+          $ref: "#/components/schemas/PublicReason"
     AuctionSnapshot:
       type: object
       required:
@@ -6129,12 +6144,10 @@ components:
           anyOf:
             - $ref: "#/components/schemas/LotLiveState"
             - type: "null"
+        publicReasonCode:
+          $ref: "#/components/schemas/PublicReasonCode"
         publicReason:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 600
-            - type: "null"
+          $ref: "#/components/schemas/PublicReason"
         resumeAt:
           description: Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
           type:
@@ -6164,7 +6177,7 @@ components:
           minLength: 1
           maxLength: 140
         thumbnailUrl:
-          description: До готовности публичной миниатюры поле обязательно и равно null. Клиент показывает заглушку.
+          description: Первая готовая публичная копия в порядке показа. До появления первой копии — null.
           type:
             - string
             - "null"

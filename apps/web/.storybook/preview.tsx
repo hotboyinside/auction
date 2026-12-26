@@ -1,10 +1,10 @@
 import type { Preview } from '@storybook/nextjs-vite'
 import { useLayoutEffect, type ReactNode } from 'react'
+import { ToastContainer } from '../src/components/ui/Toast'
 import '../app/globals.scss'
 
 function Surface({ theme, children }: { theme: string; children: ReactNode }) {
   useLayoutEffect(() => {
-    // Устанавливаем тему и для диалогов, открытых через портал в body.
     const root = document.documentElement
     root.lang = 'ru'
     root.dataset.theme = theme
@@ -14,7 +14,12 @@ function Surface({ theme, children }: { theme: string; children: ReactNode }) {
     }
   }, [theme])
 
-  return children
+  return (
+    <>
+      <ToastContainer />
+      {children}
+    </>
+  )
 }
 
 const preview: Preview = {

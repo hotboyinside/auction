@@ -15,9 +15,11 @@
   "dependencies": {
     "@auction/api-client": "workspace:*",
     "@auction/env": "workspace:*",
+    "lucide-react": "^1.96.0",
     "next": "^16.4.6",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "11.0.5",

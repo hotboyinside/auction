@@ -1,0 +1,17 @@
+@use '../../../styles/functions' as *;
+
+.sample {
+  width: min(100%, to-rem(560px));
+  margin-inline: auto;
+  padding: var(--page-gutter);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sample > small {
+  font-size: var(--font-caption);
+  color: var(--color-text-secondary);
+}

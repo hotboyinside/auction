@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto'
 import { createHttpApp } from '@auction/http'
 import type { HttpAppOptions } from '@auction/http'
 import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
+import { catalogRoutes } from './routes/catalog.routes.js'
 import { auctionsRoutes } from './routes/auctions.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
@@ -20,6 +22,7 @@ type AuctionsAppOptions = HttpAppOptions &
     Pick<
       ReturnType<typeof readConfig>,
       | 'databaseUrl'
+      | 'catalogCursorSecret'
       | 'fixtureEnabled'
       | 'emailChallenge'
       | 'mail'
@@ -30,6 +33,7 @@ type AuctionsAppOptions = HttpAppOptions &
 
 export function buildApp({
   databaseUrl,
+  catalogCursorSecret,
   fixtureEnabled,
   emailChallenge,
   mail,
@@ -52,6 +56,10 @@ export function buildApp({
 
   if (databaseUrl) {
     app.register(postgresPlugin, { connectionString: databaseUrl })
+    // Вне production можно запускать отдельный экземпляр с временным ключом.
+    app.register(catalogRoutes, {
+      secret: catalogCursorSecret ?? randomBytes(32).toString('base64url'),
+    })
   }
 
   if (fixtureEnabled && databaseUrl) {

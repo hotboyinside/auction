@@ -1,4 +1,7 @@
 import type { components } from '@auction/api-client'
+import { auctionPublicationStatuses } from '@auction/api-client/auction-statuses'
+import { lotStatuses } from '@auction/api-client/lot-statuses'
+import { publicReasonCode } from '../../utils/auction-schemas.js'
 import {
   uuid,
   timestamp,
@@ -25,8 +28,10 @@ const version = {
 } as const
 
 const seconds = { type: 'integer', minimum: 1, maximum: 3600 } as const
-const statuses = ['draft', 'published'] as const
-const status = { type: 'string', enum: statuses } as const
+const status = {
+  type: 'string',
+  enum: Object.values(auctionPublicationStatuses),
+} as const
 
 export const auctionQuery = {
   ...pageQuery,
@@ -153,7 +158,7 @@ export const withdrawal = {
       properties: {
         lotId: uuid,
         lotVersion: version,
-        status: { const: 'cancelled' },
+        status: { const: lotStatuses.cancelled },
         currentPriceMinor: empty,
         nextBidMinor: empty,
         endsAt: empty,
@@ -164,12 +169,14 @@ export const withdrawal = {
             'status',
             'finalizedAt',
             'finalPriceMinor',
+            'publicReasonCode',
             'publicReason',
           ],
           properties: {
-            status: { const: 'cancelled' },
+            status: { const: lotStatuses.cancelled },
             finalizedAt: timestamp,
             finalPriceMinor: empty,
+            publicReasonCode,
             publicReason: { type: 'string' },
           },
         },

@@ -14,7 +14,6 @@ export type ListingStatus = Listing['status']
 export type ListingReviewInput = components['schemas']['ListingReviewInput']
 export type ReviewDecision = components['schemas']['ReviewDecision']
 export type Submission = components['schemas']['Submission']
-export type Category = components['schemas']['Category']
 
 const reason = { type: 'string', minLength: 1, maxLength: 1000 } as const
 const positivePrice = {
@@ -153,11 +152,4 @@ export const listingSubmission = {
   },
 } as const
 
-const category = {
-  type: 'object',
-  required: ['id', 'name', 'parentId'],
-  properties: { id: uuid, name: { type: 'string' }, parentId: nullableId },
-} as const
-
 export const listingPage = page(listingResponse)
-export const categoryPage = page(category)

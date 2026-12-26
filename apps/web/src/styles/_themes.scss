@@ -33,8 +33,7 @@
   --color-auction-timer: var(--palette-green-550);
 }
 
-[data-theme='dark'],
-[data-surface='live']:not([data-theme]) {
+[data-theme='dark'] {
   color-scheme: dark;
   color: var(--color-text-primary);
   --color-background-primary: var(--palette-green-950);

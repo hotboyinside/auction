@@ -29,6 +29,15 @@ export function readConfig(env: Env = process.env) {
     )
   }
 
+  const catalogCursorSecret = readServiceToken(
+    env,
+    'AUCTIONS_CATALOG_CURSOR_SECRET',
+  )
+
+  if (isProduction && !catalogCursorSecret) {
+    throw new Error('AUCTIONS_CATALOG_CURSOR_SECRET is required in production')
+  }
+
   const origin = readUrl(env, 'AUCTIONS_WEB_ORIGIN', ['http:', 'https:'])
   const secret = env.AUCTIONS_AUTH_SECRET
 
@@ -161,6 +170,7 @@ export function readConfig(env: Env = process.env) {
     host,
     port,
     databaseUrl,
+    catalogCursorSecret,
     fixtureEnabled,
     emailChallenge,
     mail,

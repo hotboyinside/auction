@@ -37,7 +37,10 @@ export function writeHeaders(
   }
 }
 
-export async function approveSeller(seller: TestSession) {
+export async function approveSeller(
+  seller: TestSession,
+  displayName = 'Продавец',
+) {
   const editor = createTestEditor()
   const profile = await fetch(origin + '/api/v1/me/seller-profile', {
     method: 'PUT',
@@ -45,7 +48,7 @@ export async function approveSeller(seller: TestSession) {
       'content-type': 'application/json',
     }),
     body: JSON.stringify({
-      displayName: 'Продавец',
+      displayName,
       phone: '+70000000000',
       shippingCityId: sellerCityId,
       acceptsDispatchTerms: true,

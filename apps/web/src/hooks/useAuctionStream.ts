@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { AuctionSnapshot } from '@auction/api-client'
 import { auctionEventNames } from '@auction/api-client/sse-events'
+import { isValidAuctionSnapshot } from '../api/auctionSnapshot'
 import { apiRoutes } from '../constants/apiRoutes'
 import { auctionStreamTiming } from '../constants/timing'
 
@@ -10,7 +11,6 @@ type StreamState = {
   auctionId: string
   snapshot?: AuctionSnapshot
   status: 'connecting' | 'synchronized' | 'stale'
-  shouldShowRecovery: boolean
 }
 
 function initialState(
@@ -19,9 +19,10 @@ function initialState(
 ): StreamState {
   return {
     auctionId,
-    snapshot: snapshot?.auctionId === auctionId ? snapshot : undefined,
+    snapshot: isValidAuctionSnapshot(snapshot, auctionId)
+      ? snapshot
+      : undefined,
     status: 'connecting',
-    shouldShowRecovery: false,
   }
 }
 
@@ -31,19 +32,9 @@ function readSnapshot(
   previous?: AuctionSnapshot,
 ) {
   try {
-    const incoming = JSON.parse(data) as AuctionSnapshot | null
+    const incoming: unknown = JSON.parse(data)
 
-    if (
-      !incoming ||
-      incoming.auctionId !== auctionId ||
-      !Number.isSafeInteger(incoming.auctionVersion) ||
-      incoming.auctionVersion < 1 ||
-      typeof incoming.serverNow !== 'string' ||
-      !Number.isFinite(Date.parse(incoming.serverNow)) ||
-      (incoming.activeLot !== null &&
-        incoming.activeLot?.currentPriceMinor !== null &&
-        !Number.isSafeInteger(incoming.activeLot?.currentPriceMinor))
-    ) {
+    if (!isValidAuctionSnapshot(incoming, auctionId)) {
       return
     }
 
@@ -77,7 +68,6 @@ export function useAuctionStream(
     let source: EventSource | undefined
     let freshnessTimer: ReturnType<typeof setTimeout> | undefined
     let retryTimer: ReturnType<typeof setTimeout> | undefined
-    let recoveryTimer: ReturnType<typeof setTimeout> | undefined
     let retryDelayMs: number = auctionStreamTiming.initialRetryDelayMs
 
     function publish(update: Partial<StreamState>) {
@@ -86,10 +76,8 @@ export function useAuctionStream(
     }
 
     function markStale() {
-      clearTimeout(recoveryTimer)
-
       if (current.status !== 'stale') {
-        publish({ status: 'stale', shouldShowRecovery: false })
+        publish({ status: 'stale' })
       }
     }
 
@@ -125,21 +113,9 @@ export function useAuctionStream(
           return
         }
 
-        const recovered = current.status === 'stale'
-        publish({
-          snapshot,
-          status: 'synchronized',
-          shouldShowRecovery: recovered || current.shouldShowRecovery,
-        })
+        publish({ snapshot, status: 'synchronized' })
         retryDelayMs = auctionStreamTiming.initialRetryDelayMs
         watchFreshness()
-
-        if (recovered) {
-          recoveryTimer = setTimeout(
-            () => publish({ shouldShowRecovery: false }),
-            auctionStreamTiming.recoveryNoticeMs,
-          )
-        }
       })
 
       stream.onerror = () => {
@@ -165,7 +141,6 @@ export function useAuctionStream(
     return () => {
       closeSource()
       clearTimeout(retryTimer)
-      clearTimeout(recoveryTimer)
     }
   }, [auctionId])
 

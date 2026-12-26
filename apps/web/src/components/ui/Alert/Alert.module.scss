@@ -1,0 +1,28 @@
+.alert {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-control);
+  background: var(--color-background-inset);
+  color: var(--color-text-primary);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--motion-normal) var(--ease-enter);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  strong {
+    display: block;
+    margin-bottom: var(--space-1);
+  }
+
+  @each $tone in success, warning, danger {
+    &[data-tone='#{$tone}'] {
+      background: var(--color-#{$tone}-background);
+      color: var(--color-#{$tone}-text);
+    }
+  }
+}

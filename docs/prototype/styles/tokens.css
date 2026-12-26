@@ -56,9 +56,9 @@
   --palette-lime-100: #dbf4a8;
   --palette-lime-200: #d4ef91;
   --palette-lime-900: #253620;
-  --palette-amber-100: #f8e6d9;
+  --palette-amber-100: #fff0bf;
   --palette-amber-300: #f6d678;
-  --palette-amber-700: #794429;
+  --palette-amber-700: #704b00;
   --palette-amber-850: #554824;
   --palette-clay-100: #fae7e1;
   --palette-clay-200: #ffc9b8;
@@ -103,8 +103,7 @@
   --color-auction-timer: var(--palette-green-550);
 }
 
-[data-theme=dark],
-[data-surface=live]:not([data-theme]) {
+[data-theme=dark], [data-surface=live]:not([data-theme]) {
   color-scheme: dark;
   color: var(--color-text-primary);
   --color-background-primary: var(--palette-green-950);
@@ -147,6 +146,12 @@
   --weight-strong: 700;
   --leading-body: 1.5;
   --leading-heading: 1.12;
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-slow: 240ms;
+  --ease-standard: ease-in-out;
+  --ease-enter: ease-out;
+  --ease-exit: ease-in;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

@@ -8,7 +8,6 @@ import { createListingsController } from '../modules/listings/listings.controlle
 import { validateListingJsonAmounts } from '../modules/listings/listings.json.js'
 import { createListingsRepository } from '../modules/listings/listings.repository.js'
 import {
-  categoryPage,
   editorListingQuery,
   listingCreateInput,
   listingDecision,
@@ -97,13 +96,6 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     }
 
     throw error
-  })
-
-  routes.route({
-    method: 'GET',
-    url: '/api/v1/categories',
-    schema: { querystring: pageQuery, response: { 200: categoryPage } },
-    handler: controller.categories,
   })
 
   routes.route({

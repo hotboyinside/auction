@@ -3,9 +3,10 @@ export const httpTimeouts = {
   guestBootstrapMs: 1_000,
 } as const
 
+export const toastDurationMs = 4_000
+
 export const auctionStreamTiming = {
   freshnessTimeoutMs: 25_000,
-  recoveryNoticeMs: 4_000,
   initialRetryDelayMs: 2_000,
   maxRetryDelayMs: 30_000,
   retryBackoffMultiplier: 2,

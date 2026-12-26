@@ -1,0 +1,80 @@
+@use '../../../styles/functions' as *;
+
+.toggle {
+  cursor: pointer;
+  display: flex;
+  text-align: start;
+  background: none;
+  border: none;
+  padding: 0;
+  gap: var(--space-4);
+  justify-content: space-between;
+  align-items: center;
+  color: inherit;
+  font: inherit;
+  min-height: var(--control-min);
+  width: 100%;
+  overflow-wrap: anywhere;
+
+  .track {
+    --thumb-size: #{to-rem(16px)};
+    --track-border: 1px;
+    flex: none;
+    padding: var(--space-1);
+    display: flex;
+    width: var(--control-min);
+    background: var(--color-background-control);
+    border: var(--track-border) solid var(--color-border-control);
+    border-radius: var(--radius-full);
+
+    &::before {
+      content: '';
+      width: var(--thumb-size);
+      height: var(--thumb-size);
+      background: currentColor;
+      border-radius: 50%;
+      box-sizing: border-box;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color var(--motion-normal) var(--ease-standard),
+        border-color var(--motion-normal) var(--ease-standard),
+        color var(--motion-normal) var(--ease-standard);
+
+      &::before {
+        transition: transform var(--motion-normal) var(--ease-standard);
+      }
+    }
+  }
+
+  &[aria-pressed='true'] .track {
+    background: var(--color-action-primary);
+    color: var(--color-action-on-primary);
+    border-color: transparent;
+
+    &::before {
+      transform: translateX(
+        calc(
+          var(--control-min) - 2 *
+            (var(--space-1) + var(--track-border)) - var(--thumb-size)
+        )
+      );
+    }
+  }
+
+  &:enabled:hover .track {
+    outline: 1px solid var(--color-action-primary);
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .track::before {
+      border: 2px solid ButtonText;
+    }
+  }
+}

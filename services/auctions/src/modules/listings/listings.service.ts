@@ -278,23 +278,6 @@ export function createListingsService(
       )
     },
 
-    async categories(query: PageQuery) {
-      const scope = 'categories'
-      const limit = Number(query.limit ?? defaultPageSize)
-      const rows = await repository.categories(
-        decodeCursor<string>(scope, query.cursor),
-        limit + 1,
-      )
-
-      return page(
-        rows,
-        limit,
-        scope,
-        (row) => row.id,
-        (row) => row,
-      )
-    },
-
     async save(
       context: WriteContext,
       input: ListingCreateInput,

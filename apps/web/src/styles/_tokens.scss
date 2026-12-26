@@ -19,6 +19,13 @@
   --leading-body: 1.5;
   --leading-heading: 1.12;
 
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-slow: 240ms;
+  --ease-standard: ease-in-out;
+  --ease-enter: ease-out;
+  --ease-exit: ease-in;
+
   --space-1: #{to-rem(4px)};
   --space-2: #{to-rem(8px)};
   --space-3: #{to-rem(12px)};

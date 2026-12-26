@@ -2,11 +2,8 @@
 
 import type { AuctionSnapshot } from '@auction/api-client'
 import { useAuctionStream } from '../hooks/useAuctionStream'
-
-const rubles = new Intl.NumberFormat('ru-RU', {
-  style: 'currency',
-  currency: 'RUB',
-})
+import { Money } from './ui/Money'
+import { AuctionConnectionNotice } from './AuctionConnectionNotice'
 
 export function FoundationSnapshot({
   auctionId,
@@ -15,37 +12,31 @@ export function FoundationSnapshot({
   auctionId: string
   initial?: AuctionSnapshot
 }) {
-  const { snapshot, status, shouldShowRecovery } = useAuctionStream(
-    auctionId,
-    initial,
-  )
+  const { snapshot, status } = useAuctionStream(auctionId, initial)
 
-  if (!snapshot) {
-    return <p role="status">Снимок тестового лота временно недоступен.</p>
-  }
-
-  const price = snapshot.activeLot?.currentPriceMinor
-  const isStale = status === 'stale'
+  const price = snapshot?.activeLot?.currentPriceMinor
 
   return (
-    <section className="panel" data-theme="dark" aria-labelledby="sample-title">
+    <section className="panel" aria-labelledby="sample-title">
       <h2 id="sample-title">Тестовый лот</h2>
-      <p>Текущая цена: {price == null ? '—' : rubles.format(price / 100)}</p>
-      <p>
-        Версия снимка: <output>{snapshot.auctionVersion}</output>
-      </p>
-      <div className="auction-notice" role="status" aria-atomic="true">
-        {isStale && (
-          <p className="auction-notice__message auction-notice__message--warning">
-            Связь с аукционом прервалась. Цена и таймер могут быть неактуальны.
+      <AuctionConnectionNotice
+        key={auctionId}
+        auctionId={auctionId}
+        isStale={status === 'stale'}
+      />
+      {snapshot && (
+        <>
+          <p>
+            Текущая цена: {price == null ? '—' : <Money amountMinor={price} />}
           </p>
-        )}
-        {shouldShowRecovery && (
-          <p className="auction-notice__message auction-notice__message--success">
-            Связь восстановлена
+          <p>
+            Версия снимка: <output>{snapshot.auctionVersion}</output>
           </p>
-        )}
-      </div>
+        </>
+      )}
+      {!snapshot && status !== 'stale' && (
+        <p role="status">Снимок тестового лота временно недоступен.</p>
+      )}
     </section>
   )
 }

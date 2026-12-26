@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { origin } from '../fixture.js'
 import {
   internalOrigin,
   isStorageEnabled,
@@ -31,6 +32,31 @@ async function assertDenied(url: string | URL, init?: RequestInit) {
   assert.equal(response.status, 403)
   await response.body?.cancel()
 }
+
+test(
+  'the media proxy only exposes read access to public lot photo paths',
+  { skip: !isStorageEnabled },
+  async () => {
+    for (const path of [
+      'photos/sample.png',
+      'drafts/sample.txt',
+      'lot-photos/?list-type=2',
+      'lot-photos/invalid',
+    ]) {
+      const response = await fetch(origin + '/media/' + path, {
+        signal: AbortSignal.timeout(5_000),
+      })
+
+      assert.equal(response.status, 404)
+      await response.body?.cancel()
+    }
+
+    await assertDenied(origin + '/media/lot-photos/' + randomUUID(), {
+      method: 'PUT',
+      body: 'fixture',
+    })
+  },
+)
 
 test(
   'storage exposes only published objects and validates private download signatures',

@@ -6,6 +6,12 @@ import type { createOutbox } from '@auction/messaging'
 import type { createIdempotentCommands } from '@auction/postgres'
 import type { PoolClient } from 'pg'
 import { auctionOperations } from '../../constants/auction-operations.js'
+import { withdrawalReasons } from '../../constants/auction-reasons.js'
+import {
+  activeAuctionStatuses,
+  auctionPublicationStatuses,
+} from '@auction/api-client/auction-statuses'
+import { lotStatuses } from '@auction/api-client/lot-statuses'
 import { defaultPageSize } from '../../constants/pagination.js'
 import { createCommandRunner, type WriteContext } from '../../utils/commands.js'
 import {
@@ -169,7 +175,7 @@ export function createAuctionsService(
       )
     }
 
-    if (row.status !== 'draft') {
+    if (row.status !== auctionPublicationStatuses.draft) {
       throw new AuctionConflict(row.version, 'The auction is already published')
     }
 
@@ -390,8 +396,10 @@ export function createAuctionsService(
           }
 
           if (
-            lot.status !== 'scheduled' ||
-            !['scheduled', 'live', 'paused'].includes(lot.auctionStatus) ||
+            lot.status !== lotStatuses.scheduled ||
+            !activeAuctionStatuses.some(
+              (status) => status === lot.auctionStatus,
+            ) ||
             lot.version !== input.expectedLotVersion
           ) {
             throw new HttpProblem(
@@ -408,11 +416,6 @@ export function createAuctionsService(
             lotId,
             context.actorId,
             reason,
-            {
-              lot: 'Лот снят редактором до открытия торгов',
-              auction:
-                'Аукцион отменён до начала торгов, поскольку все лоты сняты',
-            },
           )
 
           return withdrawalId
@@ -433,16 +436,17 @@ export function createAuctionsService(
         current: {
           lotId: row.lotId,
           lotVersion: row.version,
-          status: 'cancelled',
+          status: lotStatuses.cancelled,
           currentPriceMinor: null,
           nextBidMinor: null,
           endsAt: null,
           hardEndsAt: null,
           outcome: {
-            status: 'cancelled',
+            status: lotStatuses.cancelled,
             finalizedAt: recordedAt,
             finalPriceMinor: null,
-            publicReason: row.publicReason,
+            publicReasonCode: row.publicReasonCode,
+            publicReason: withdrawalReasons[row.publicReasonCode],
           },
         },
       }

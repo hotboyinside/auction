@@ -1,4 +1,14 @@
-import type { Pool, PoolClient } from 'pg'
+import { escapeLiteral, type Pool, type PoolClient } from 'pg'
+import {
+  withdrawalReasonCodes,
+  type PublicReasonCode,
+} from '../../constants/auction-reasons.js'
+import {
+  auctionPublicationStatuses,
+  auctionStatuses,
+  type AuctionStatus,
+} from '@auction/api-client/auction-statuses'
+import { lotStatuses, type LotStatus } from '@auction/api-client/lot-statuses'
 import type { ListingInput } from '../listings/listings.schemas.js'
 import type { AuctionDraft, AuctionDraftInput } from './auctions.schemas.js'
 
@@ -19,8 +29,10 @@ type ListingRow = {
   details: Omit<ListingInput, 'photoIds'>
 }
 
+const draftSql = escapeLiteral(auctionPublicationStatuses.draft)
+const publishedSql = escapeLiteral(auctionPublicationStatuses.published)
 const projection = `id, version, details, created_at AS "createdAt", listing_versions AS "listingVersions",
-  CASE WHEN publication_id IS NULL THEN 'draft' ELSE 'published' END AS status,
+  CASE WHEN publication_id IS NULL THEN ${draftSql} ELSE ${publishedSql} END AS status,
   CASE WHEN publication_id IS NOT NULL THEN id ELSE NULL END AS "publicAuctionId"`
 
 export function createAuctionsRepository(pool: Pool) {
@@ -34,8 +46,8 @@ export function createAuctionsRepository(pool: Pool) {
         `SELECT ${projection} FROM auctions.auction_events
           WHERE (
               $1::text IS NULL
-              OR ($1 = 'draft' AND publication_id IS NULL)
-              OR ($1 = 'published' AND publication_id IS NOT NULL)
+              OR ($1 = ${draftSql} AND publication_id IS NULL)
+              OR ($1 = ${publishedSql} AND publication_id IS NOT NULL)
             )
             AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3::uuid))
           ORDER BY created_at DESC, id DESC LIMIT $4`,
@@ -135,10 +147,10 @@ export function createAuctionsRepository(pool: Pool) {
         rows: [publication],
       } = await client.query<{ publishedAt: Date }>(
         `UPDATE auctions.auction_events SET publication_id = $3, published_by = $2,
-           published_at = statement_timestamp(), status = 'scheduled', public_version = 1, version = version + 1
+           published_at = statement_timestamp(), status = $4, public_version = 1, version = version + 1
          WHERE id = $1 AND (details ->> 'startsAt')::timestamptz > statement_timestamp()
          RETURNING published_at AS "publishedAt"`,
-        [auctionId, actorId, publicationId],
+        [auctionId, actorId, publicationId, auctionStatuses.scheduled],
       )
 
       if (!publication) {
@@ -148,9 +160,13 @@ export function createAuctionsRepository(pool: Pool) {
       await client.query(
         `INSERT INTO auctions.lots(auction_id, position, listing_id, listing_version, seller_id, details)
          SELECT $1, p.position, l.id, l.version, l.seller_id,
-           l.details || jsonb_build_object('categoryId', l.category_id, 'shippingCityId', l.shipping_city_id)
+           l.details || jsonb_build_object(
+             'categoryId', l.category_id, 'shippingCityId', l.shipping_city_id,
+             'sellerDisplayName', s.display_name
+           )
          FROM unnest($2::uuid[]) WITH ORDINALITY p(id, position)
-         JOIN auctions.listings l ON l.id = p.id`,
+         JOIN auctions.listings l ON l.id = p.id
+         JOIN auctions.seller_profiles s ON s.id = l.seller_id`,
         [auctionId, listingIds],
       )
       await client.query(
@@ -202,9 +218,9 @@ export function createAuctionsRepository(pool: Pool) {
         [lotId],
       )
       const { rows } = await client.query<{
-        status: string
+        status: LotStatus
         version: number
-        auctionStatus: string
+        auctionStatus: AuctionStatus
       }>(
         `SELECT l.status, l.version, a.status AS "auctionStatus" FROM auctions.lots l
          JOIN auctions.auction_events a ON a.id = l.auction_id WHERE l.id = $1 FOR NO KEY UPDATE OF l`,
@@ -220,36 +236,41 @@ export function createAuctionsRepository(pool: Pool) {
       lotId: string,
       actorId: string,
       reason: string,
-      publicReasons: { lot: string; auction: string },
     ) {
       // Обе части WITH видят один снимок. Снимаемый лот в нём ещё scheduled.
-      const { rows } = await client.query<{ status: string }>(
+      const { rows } = await client.query<{ status: AuctionStatus }>(
         `WITH withdrawn AS (
-           UPDATE auctions.lots SET status = 'cancelled', version = version + 1 WHERE id = $1 RETURNING auction_id
+           UPDATE auctions.lots SET status = $2, version = version + 1 WHERE id = $1 RETURNING auction_id
          )
          UPDATE auctions.auction_events a
          SET public_version = public_version + 1,
              status = CASE
-               WHEN a.status = 'scheduled' AND NOT EXISTS (
+               WHEN a.status = $3 AND NOT EXISTS (
                  SELECT 1 FROM auctions.lots l
-                 WHERE l.auction_id = a.id AND l.id <> $1 AND l.status = 'scheduled'
-               ) THEN 'cancelled'
+                 WHERE l.auction_id = a.id AND l.id <> $1 AND l.status = $4
+               ) THEN $5
                ELSE a.status
              END
          WHERE a.id = (SELECT auction_id FROM withdrawn)
          RETURNING a.status`,
-        [lotId],
+        [
+          lotId,
+          lotStatuses.cancelled,
+          auctionStatuses.scheduled,
+          lotStatuses.scheduled,
+          auctionStatuses.cancelled,
+        ],
       )
 
-      const publicReason =
-        rows[0]?.status === 'cancelled'
-          ? publicReasons.auction
-          : publicReasons.lot
+      const publicReasonCode =
+        rows[0]?.status === auctionStatuses.cancelled
+          ? withdrawalReasonCodes.auction
+          : withdrawalReasonCodes.lot
 
       await client.query(
-        `INSERT INTO auctions.lot_withdrawals(id, lot_id, editor_account_id, reason, public_reason)
+        `INSERT INTO auctions.lot_withdrawals(id, lot_id, editor_account_id, reason, public_reason_code)
          VALUES ($1, $2, $3, $4, $5)`,
-        [id, lotId, actorId, reason, publicReason],
+        [id, lotId, actorId, reason, publicReasonCode],
       )
     },
 
@@ -259,9 +280,9 @@ export function createAuctionsRepository(pool: Pool) {
         lotId: string
         version: number
         recordedAt: Date
-        publicReason: string
+        publicReasonCode: PublicReasonCode
       }>(
-        `SELECT w.id, w.lot_id AS "lotId", l.version, w.recorded_at AS "recordedAt", w.public_reason AS "publicReason"
+        `SELECT w.id, w.lot_id AS "lotId", l.version, w.recorded_at AS "recordedAt", w.public_reason_code AS "publicReasonCode"
          FROM auctions.lot_withdrawals w JOIN auctions.lots l ON l.id = w.lot_id WHERE w.id = $1`,
         [id],
       )

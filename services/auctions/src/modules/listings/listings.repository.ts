@@ -1,6 +1,5 @@
 import type { Pool, PoolClient } from 'pg'
 import type {
-  Category,
   Listing,
   ListingInput,
   ListingReviewInput,
@@ -85,16 +84,6 @@ export function createListingsRepository(pool: Pool) {
           cursor?.id ?? null,
           limit,
         ],
-      )
-
-      return rows
-    },
-
-    async categories(afterId: string | undefined, limit: number) {
-      const { rows } = await pool.query<Category>(
-        `SELECT id, name, parent_id AS "parentId" FROM auctions.categories
-         WHERE ($1::uuid IS NULL OR id > $1) ORDER BY id LIMIT $2`,
-        [afterId ?? null, limit],
       )
 
       return rows

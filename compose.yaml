@@ -108,6 +108,7 @@ services:
       AUCTIONS_DATABASE_URL: postgres://auctions_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/auctions
       AUCTIONS_FOUNDATION_FIXTURE: 'true'
       AUCTIONS_WEB_ORIGIN: http://127.0.0.1:${AUCTION_WEB_PORT:-8080}
+      AUCTIONS_CATALOG_CURSOR_SECRET: ${AUCTIONS_CATALOG_CURSOR_SECRET:-local-auction-catalog-cursor-development-only}
       AUCTIONS_AUTH_SECRET: ${AUCTIONS_AUTH_SECRET:-local-auction-auth-secret-development-only}
       AUCTIONS_RABBIT_URL: amqp://auctions:local-rabbit-auctions@rabbitmq/auction
       AUCTIONS_MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}

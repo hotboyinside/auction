@@ -42,32 +42,3 @@ body {
 .foundation .panel + .panel {
   margin-top: var(--space-4);
 }
-
-.foundation .auction-notice {
-  position: fixed;
-  z-index: 1;
-  inset-inline: var(--space-4);
-  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
-  display: grid;
-  justify-items: center;
-  pointer-events: none;
-}
-
-.foundation .auction-notice__message {
-  width: fit-content;
-  max-width: min(100%, to-rem(480px));
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-control);
-}
-
-.foundation .auction-notice__message--warning {
-  color: var(--color-warning-text);
-  background: var(--color-warning-background);
-}
-
-.foundation .auction-notice__message--success {
-  color: var(--color-success-text);
-  background: var(--color-success-background);
-}

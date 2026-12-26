@@ -2,3 +2,8 @@
   $path: '../assets/fonts'
 );
 @use 'tokens';
+
+// Старый HTML-прототип задаёт тему торгов через data-surface.
+[data-surface='live']:not([data-theme]) {
+  @extend [data-theme='dark'];
+}

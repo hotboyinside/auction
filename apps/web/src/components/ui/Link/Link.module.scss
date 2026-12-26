@@ -1,0 +1,20 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min);
+  min-width: var(--control-min);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--color-action-primary);
+  font-weight: var(--weight-medium);
+  text-underline-offset: 0.2em;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: color var(--motion-fast) var(--ease-standard);
+  }
+
+  &:hover {
+    color: var(--color-action-primary-hover);
+    text-decoration-thickness: 2px;
+  }
+}

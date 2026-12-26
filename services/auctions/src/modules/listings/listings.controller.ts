@@ -94,13 +94,6 @@ export function createListingsController(
     detail,
     photo,
 
-    async categories(
-      request: FastifyRequest<{ Querystring: PageQuery }>,
-      reply: FastifyReply,
-    ) {
-      return reply.send(await service.categories(request.query))
-    },
-
     async listOwn(
       request: FastifyRequest<{ Querystring: PageQuery }>,
       reply: FastifyReply,

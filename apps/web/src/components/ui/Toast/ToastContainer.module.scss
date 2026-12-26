@@ -1,0 +1,38 @@
+.toaster[data-sonner-toaster] {
+  font-family: var(--font);
+
+  .notice[data-sonner-toast] {
+    --normal-text: var(--color-text-primary);
+    --normal-bg: var(--color-background-inset);
+    --normal-border: currentColor;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-control);
+    font-size: var(--font-body);
+    box-shadow: none;
+
+    &[data-type='success'] {
+      --normal-text: var(--color-success-text);
+      --normal-bg: var(--color-success-background);
+    }
+
+    &[data-type='warning'] {
+      --normal-text: var(--color-warning-text);
+      --normal-bg: var(--color-warning-background);
+    }
+
+    &[data-type='error'] {
+      --normal-text: var(--color-danger-text);
+      --normal-bg: var(--color-danger-background);
+    }
+
+    [data-title] {
+      font-weight: inherit;
+      line-height: var(--leading-body);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-gap);
+    }
+  }
+}

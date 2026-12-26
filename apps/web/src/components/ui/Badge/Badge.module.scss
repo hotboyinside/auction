@@ -1,0 +1,19 @@
+.badge {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-caption);
+  font-weight: var(--weight-medium);
+  background: var(--color-background-inset);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+
+  @each $tone in success, warning, danger {
+    &[data-tone='#{$tone}'] {
+      background: var(--color-#{$tone}-background);
+      color: var(--color-#{$tone}-text);
+    }
+  }
+}

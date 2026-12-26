@@ -368,6 +368,23 @@ test(
       409,
       'STATE_CONFLICT',
     )
+    // Предыдущая версия передаёт только текст. Откатываем пробу перед реальным снятием.
+    const legacyReason = 'Лот снят редактором до открытия торгов'
+    assert.equal(
+      runFixtureSql(
+        `BEGIN;
+         INSERT INTO auctions.lot_withdrawals (id, lot_id, editor_account_id, reason, public_reason)
+         SELECT gen_random_uuid(), l.id, a.published_by, 'private', '${legacyReason}'
+         FROM auctions.lots l JOIN auctions.auction_events a ON a.id = l.auction_id
+         WHERE l.id = :'id'
+         RETURNING public_reason_code, reason;
+         ROLLBACK;`,
+        'id',
+        lotId,
+      ),
+      'lot_withdrawn|private',
+    )
+
     const withdrawKey = randomUUID()
     const withdraw = () =>
       write(url, 'POST', editor, body, undefined, withdrawKey)
@@ -386,11 +403,11 @@ test(
     assert.equal(auctionState(winner.body.id), 'scheduled|2')
     assert.equal(
       runFixtureSql(
-        "SELECT reason FROM auctions.lot_withdrawals WHERE lot_id=:'id';",
+        "SELECT reason, public_reason_code, public_reason FROM auctions.lot_withdrawals WHERE lot_id=:'id';",
         'id',
         lotId,
       ),
-      body.reason,
+      body.reason + '|lot_withdrawn|' + legacyReason,
     )
   },
 )
@@ -442,7 +459,7 @@ test(
       assert.equal(result.current.status, 'cancelled')
       assert.ok(!JSON.stringify(result).includes(body.reason))
 
-      if (result.current.outcome.publicReason.includes('Аукцион отменён')) {
+      if (result.current.outcome.publicReasonCode === 'all_lots_withdrawn') {
         cancellations++
       }
 
@@ -484,7 +501,9 @@ for (const status of ['live', 'paused']) {
       )
 
       assert.equal(response.status, 201)
-      assert.equal((await response.json()).current.status, 'cancelled')
+      const { current } = await response.json()
+      assert.equal(current.status, 'cancelled')
+      assert.equal(current.outcome.publicReasonCode, 'lot_withdrawn')
       assert.equal(auctionState(auctionId), status + '|2')
     },
   )

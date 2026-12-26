@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     projects: ['light', 'dark'].map((theme) => ({
+      optimizeDeps: { include: ['react-dom', 'sonner'] },
       plugins: [storybookTest({ initialGlobals: { theme } })],
       test: {
         name: `storybook-${theme}`,

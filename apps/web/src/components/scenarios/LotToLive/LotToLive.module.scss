@@ -1,0 +1,223 @@
+@use '../../../styles/functions' as *;
+
+.page {
+  width: min(100% - 2 * var(--page-gutter), to-rem(960px));
+  margin: clamp(var(--space-5), 6vh, var(--space-16)) auto;
+  overflow-wrap: anywhere;
+
+  h1,
+  h2,
+  p,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  h1,
+  h2 {
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+
+  h2 {
+    font-size: var(--font-heading);
+  }
+}
+
+.heading {
+  font-size: var(--font-title);
+}
+
+.pair {
+  margin-top: var(--space-6);
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: to-rem(780px)) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+  }
+
+  @media (max-width: to-rem(779px)) {
+    max-width: to-rem(480px);
+    margin-inline: auto;
+  }
+}
+
+.card,
+.live {
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.card {
+  overflow: hidden;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-action-primary);
+  }
+}
+
+.cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.16;
+
+  .photo {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 100%;
+  }
+}
+
+.photo {
+  aspect-ratio: 1;
+  background: var(--color-photo-background)
+    url('../../../../../../docs/prototype/assets/design-variants-products.png')
+    left top / 200% 200% no-repeat;
+}
+
+.number {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--color-photo-label-text);
+  background: var(--color-photo-label-background);
+  font-size: var(--font-caption);
+  font-weight: var(--weight-medium);
+}
+
+.caption {
+  padding: var(--space-5);
+  flex: 1;
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-4);
+
+  .row > div {
+    font-size: var(--font-subheading);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label,
+.metrics dt,
+.action p {
+  display: block;
+  font-size: var(--font-caption);
+  color: var(--color-text-secondary);
+}
+
+.live {
+  container-type: inline-size;
+  scroll-margin-top: var(--space-4);
+  padding: var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-5);
+
+  @media (min-width: to-rem(390px)) {
+    padding: var(--space-6);
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+
+  .photo {
+    flex: none;
+    width: clamp(var(--space-16), 19cqi, to-rem(96px));
+    border-radius: var(--radius-photo);
+  }
+
+  h2 {
+    margin-block: var(--space-1);
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+  border-block: 1px solid var(--color-border-default);
+
+  dt {
+    font-size: var(--font-body);
+  }
+
+  dd {
+    padding-top: var(--space-1);
+    font-size: var(--font-metric-pair);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-metric);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [role='timer'] {
+    color: var(--color-auction-timer);
+  }
+}
+
+.action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  text-align: center;
+
+  .bid {
+    font-size: var(--font-subheading);
+    padding-block: var(--space-3);
+  }
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-2);
+
+  .row:last-child {
+    border-top: 1px solid var(--color-border-default);
+    padding-top: var(--space-3);
+    font-weight: var(--weight-strong);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  button {
+    flex: auto;
+  }
+}
+
+@container (width < #{to-rem(280px)}) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (width < #{to-rem(240px)}) {
+  .identity {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,67 @@
+.dialog {
+  max-height: calc(100dvh - var(--space-8));
+  width: min(var(--dialog-width), 100% - var(--space-8));
+  max-width: none;
+  padding: var(--space-5);
+  background: var(--color-background-raised);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  overflow-wrap: anywhere;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+
+  &[open] {
+    display: grid;
+  }
+
+  &:not([open]),
+  &:not([open])::backdrop {
+    pointer-events: none;
+  }
+
+  h2 {
+    font-size: var(--font-heading);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+    margin: 0;
+  }
+
+  &::backdrop {
+    background: var(--color-overlay);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &,
+    &::backdrop {
+      opacity: 0;
+      transition: opacity var(--motion-slow) var(--ease-exit);
+      // Сохраняем верхний слой на время выхода после нативного close().
+      transition-property: opacity, transform, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+
+    transform: scale(0.98);
+
+    &[open],
+    &[open]::backdrop {
+      opacity: 1;
+      transition-timing-function: var(--ease-enter);
+    }
+
+    &[open] {
+      transform: scale(1);
+    }
+
+    @starting-style {
+      &[open],
+      &[open]::backdrop {
+        opacity: 0;
+      }
+
+      &[open] {
+        transform: scale(0.98);
+      }
+    }
+  }
+}

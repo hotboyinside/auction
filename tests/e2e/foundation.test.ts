@@ -40,7 +40,7 @@ test('Next.js renders a seeded PostgreSQL snapshot and updates via SSE', async (
 
       return [style.backgroundColor, style.color]
     }),
-    ['rgb(34, 56, 45)', 'rgb(245, 247, 234)'],
+    ['rgb(255, 250, 243)', 'rgb(37, 56, 49)'],
   )
   const version = Number(await page.locator('output').innerText())
   assert.ok(version >= 1)
@@ -89,7 +89,15 @@ test('auction warns once about stale data and recovers in the background', async
   assert.ok(snapshotResponse.ok())
   const initial = await snapshotResponse.json()
   const auctionVersion = initial.auctionVersion + 1
-  const first = { ...initial, auctionVersion }
+  const first = {
+    ...initial,
+    auctionVersion,
+    activeLot: {
+      ...initial.activeLot,
+      currentPriceMinor: Number.MAX_SAFE_INTEGER,
+    },
+  }
+
   const send = (data: unknown) =>
     page.evaluate((frame) => window.auctionStreamTest.send(frame), data)
 
@@ -97,8 +105,16 @@ test('auction warns once about stale data and recovers in the background', async
   const fail = (closed: boolean) =>
     page.evaluate((value) => window.auctionStreamTest.fail(value), closed)
 
-  const warningToast = page.getByText(warning, { exact: true })
-  const recoveryToast = page.getByText(recovery, { exact: true })
+  const notices = page.locator('[data-sonner-toast]')
+  const warningAlert = page
+    .getByRole('region', { name: 'Тестовый лот' })
+    .getByRole('status')
+    .filter({ hasText: warning })
+
+  const recoveryToast = notices.filter({
+    has: page.getByText(recovery, { exact: true }),
+  })
+
   const displayedVersion = page.locator('output')
 
   await send(first)
@@ -107,19 +123,37 @@ test('auction warns once about stale data and recovers in the background', async
       Number(document.querySelector('output')?.textContent) === version,
     auctionVersion,
   )
-  assert.equal(await warningToast.count(), 0)
+  assert.equal(await warningAlert.count(), 0)
   assert.equal(await recoveryToast.count(), 0)
   const price = await page
     .getByText('Текущая цена:', { exact: false })
     .innerText()
 
-  await fail(false)
-  await warningToast.waitFor()
   assert.equal(
-    await warningToast.evaluate(
-      (toast) => getComputedStyle(toast).backgroundColor,
-    ),
-    'rgb(85, 72, 36)',
+    price.replaceAll('\u00a0', ' '),
+    'Текущая цена: 90 071 992 547 409,91 ₽',
+  )
+
+  await fail(false)
+  await warningAlert.waitFor()
+  assert.equal(
+    await page.getByRole('region', { name: /Уведомления/ }).count(),
+    1,
+  )
+  assert.equal(await notices.count(), 0)
+  const warningColor = () =>
+    warningAlert.evaluate((alert) => getComputedStyle(alert).backgroundColor)
+
+  assert.equal(await warningColor(), 'rgb(255, 240, 191)')
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark'
+  })
+  assert.equal(await warningColor(), 'rgb(85, 72, 36)')
+  assert.equal(
+    await page
+      .getByRole('region', { name: 'Тестовый лот' })
+      .evaluate((panel) => getComputedStyle(panel).backgroundColor),
+    'rgb(34, 56, 45)',
   )
   assert.deepEqual(await counts(), { total: 1, active: 1 })
 
@@ -129,8 +163,18 @@ test('auction warns once about stale data and recovers in the background', async
     auctionVersion: auctionVersion + 1,
     serverNow: 'invalid',
   })
+  await send({
+    ...first,
+    auctionVersion: auctionVersion + 1,
+    activeLot: { ...first.activeLot, currentPriceMinor: -1 },
+  })
+  await send({
+    ...first,
+    auctionVersion: auctionVersion + 1,
+    activeLot: { currentPriceMinor: 2500 },
+  })
   await send(first)
-  assert.equal(await warningToast.count(), 1)
+  assert.equal(await warningAlert.count(), 1)
   assert.equal(await recoveryToast.count(), 0)
   assert.equal(Number(await displayedVersion.innerText()), auctionVersion)
 
@@ -148,7 +192,7 @@ test('auction warns once about stale data and recovers in the background', async
     ),
     'rgb(51, 77, 54)',
   )
-  assert.equal(await warningToast.count(), 0)
+  assert.equal(await warningAlert.count(), 0)
   assert.equal(
     await page.getByText('Текущая цена:', { exact: false }).innerText(),
     price,
@@ -159,22 +203,28 @@ test('auction warns once about stale data and recovers in the background', async
   await page.clock.runFor(16_000)
   await send(later)
   await page.clock.runFor(5_100)
-  await warningToast.waitFor()
+  await warningAlert.waitFor()
   assert.deepEqual(await counts(), { total: 2, active: 1 })
 
-  const newest = { ...first, auctionVersion: auctionVersion + 1 }
+  const newest = {
+    ...first,
+    auctionVersion: auctionVersion + 1,
+    activeLot: { ...first.activeLot, currentPriceMinor: null },
+  }
+
   await page.evaluate(
     (frame) => window.auctionStreamTest.send(frame, 0),
     newest,
   )
-  assert.equal(await warningToast.count(), 1)
+  assert.equal(await warningAlert.count(), 1)
   await send(newest)
   await recoveryToast.waitFor()
   assert.equal(Number(await displayedVersion.innerText()), auctionVersion + 1)
+  await page.getByText('Текущая цена: —', { exact: true }).waitFor()
 
   await fail(true)
-  await warningToast.waitFor()
-  assert.equal(await recoveryToast.count(), 0)
+  await warningAlert.waitFor()
+  await recoveryToast.waitFor({ state: 'hidden' })
   assert.deepEqual(await counts(), { total: 2, active: 0 })
   await page.clock.runFor(1_000)
   assert.deepEqual(await counts(), { total: 2, active: 0 })
@@ -187,8 +237,13 @@ test('auction warns once about stale data and recovers in the background', async
   await page.clock.runFor(1_100)
   assert.deepEqual(await counts(), { total: 4, active: 1 })
 
-  await send({ ...newest, auctionVersion: auctionVersion + 2 })
+  await send({
+    ...newest,
+    auctionVersion: auctionVersion + 2,
+    activeLot: { ...newest.activeLot, currentPriceMinor: 0 },
+  })
   await recoveryToast.waitFor()
+  await page.getByText('Текущая цена: 0 ₽', { exact: true }).waitFor()
   await fail(true)
   await page.clock.runFor(2_100)
   assert.deepEqual(await counts(), { total: 5, active: 1 })

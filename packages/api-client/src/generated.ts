@@ -102,7 +102,7 @@ export interface paths {
         };
         /**
          * Получить опубликованные аукционы
-         * @description Гость или участник. Черновики скрыты. Список текущих и ближайших событий; завершённый аукцион доступен по ссылке.
+         * @description Гость или участник. Список текущих и ближайших событий в порядке возрастания startsAt и id. Курсор привязан к фильтру status. Черновики скрыты. Завершённые и отменённые аукционы доступны по ссылке.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -152,7 +152,7 @@ export interface paths {
         };
         /**
          * Получить очередь лотов
-         * @description Гость или участник. Опубликованные лоты в зафиксированном порядке. Курсор для очереди привязан к аукциону.
+         * @description Гость или участник. Опубликованные лоты в зафиксированном порядке, включая снятые. Курсор очереди привязан к аукциону.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -2017,6 +2017,8 @@ export interface components {
             /** Format: uri-reference */
             publicUrl: string;
             rules: components["schemas"]["AuctionRules"];
+            publicReasonCode?: components["schemas"]["PublicReasonCode"];
+            publicReason?: components["schemas"]["PublicReason"];
             /**
              * Format: date-time
              * @description Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
@@ -2041,13 +2043,21 @@ export interface components {
             hardEndsAt: string | null;
             outcome: components["schemas"]["PublicOutcome"] | null;
         };
+        /**
+         * @description Стабильный код для локализации системной причины. Поле отсутствует, когда причины нет.
+         * @enum {string}
+         */
+        PublicReasonCode: "lot_withdrawn" | "all_lots_withdrawn";
+        /** @description Публичное объяснение на английском для случая, когда перевод недоступен. Комментарий редактора остаётся закрытым. */
+        PublicReason: string | null;
         PublicOutcome: {
             /** @enum {string} */
             status: "sold" | "unsold" | "cancelled";
             /** Format: date-time */
             finalizedAt: string;
             finalPriceMinor: components["schemas"]["AmountMinor"] | null;
-            publicReason: string | null;
+            publicReasonCode?: components["schemas"]["PublicReasonCode"];
+            publicReason: components["schemas"]["PublicReason"];
         };
         AuctionSnapshot: {
             auctionId: components["schemas"]["Id"];
@@ -2058,7 +2068,8 @@ export interface components {
             status: "scheduled" | "live" | "paused" | "completed" | "cancelled";
             activeLot: components["schemas"]["LotLiveState"] | null;
             lastSettledLot: components["schemas"]["LotLiveState"] | null;
-            publicReason: string | null;
+            publicReasonCode?: components["schemas"]["PublicReasonCode"];
+            publicReason: components["schemas"]["PublicReason"];
             /**
              * Format: date-time
              * @description Плановое время продолжения при паузе. Null означает, что время пока неизвестно.
@@ -2072,7 +2083,7 @@ export interface components {
             title: string;
             /**
              * Format: uri-reference
-             * @description До готовности публичной миниатюры поле обязательно и равно null. Клиент показывает заглушку.
+             * @description Первая готовая публичная копия в порядке показа. До появления первой копии — null.
              */
             thumbnailUrl: string | null;
             /** Format: uri-reference */
