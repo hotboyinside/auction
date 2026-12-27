@@ -1,0 +1,36 @@
+.state,
+.prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.prices {
+  margin: 0;
+  gap: var(--space-4);
+  justify-content: space-between;
+
+  dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-caption);
+    margin-bottom: var(--space-1);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--font-subheading);
+    letter-spacing: var(--tracking-metric);
+    line-height: var(--leading-heading);
+  }
+
+  .observed {
+    width: 100%;
+    border-bottom: 1px solid var(--color-border-default);
+    padding-bottom: var(--space-4);
+
+    dd {
+      font-size: var(--font-title);
+    }
+  }
+}

@@ -1,0 +1,16 @@
+button.favorite {
+  width: var(--control-min);
+  height: var(--control-min);
+  padding: 0;
+  border-radius: var(--radius-full);
+
+  svg {
+    display: block;
+    color: var(--color-action-primary);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 calc(var(--focus-gap) + var(--focus-width) + 1px)
+      var(--color-background-secondary);
+  }
+}

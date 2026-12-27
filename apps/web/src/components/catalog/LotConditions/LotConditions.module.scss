@@ -1,0 +1,44 @@
+@use '../../../styles/functions' as *;
+
+.title {
+  margin: 0;
+  font-size: var(--font-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-display);
+}
+
+.description {
+  white-space: pre-line;
+}
+
+.details {
+  margin: 0;
+  container-type: inline-size;
+
+  > div {
+    border-top: 1px solid var(--color-border-default);
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    @container (width >= #{to-rem(420px)}) {
+      grid-template-columns: 32% minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+
+  dt {
+    font-size: var(--font-caption);
+    color: var(--color-text-secondary);
+    font-weight: var(--weight-medium);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

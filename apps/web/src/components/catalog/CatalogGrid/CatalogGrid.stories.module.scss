@@ -1,0 +1,44 @@
+@use '../../../styles/functions' as *;
+
+.title {
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: var(--font-heading);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-heading);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: to-rem(720px)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+
+  h1 {
+    margin: 0;
+    font-size: var(--font-title);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.preview {
+  max-width: to-rem(360px);
+  margin-inline: auto;
+}

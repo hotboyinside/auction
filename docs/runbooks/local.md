@@ -52,12 +52,15 @@ docker compose down
 
 ~~~sh
 pnpm install --frozen-lockfile
+pnpm --filter @auction/api-client build
 pnpm --filter @auction/web storybook
 ~~~
 
 Открой [Foundations → Surfaces → Preview](http://127.0.0.1:6006/?path=/story/foundations-surfaces--preview). На панели нажми на кисточку, переключись между темами «Светлая» и «Тёмная», выбери ширину 320, 390 или 1440 px. Проверь диалог клавиатурой. После Escape фокус возвращается на кнопку открытия. Для остановки каталога нажми Ctrl+C.
 
 Базовые элементы находятся в группе **Components**. Открой [Button](http://127.0.0.1:6006/?path=/story/components-button--default), [Input с ошибкой](http://127.0.0.1:6006/?path=/story/components-input--error), [Dialog](http://127.0.0.1:6006/?path=/story/components-dialog--open) и [Money](http://127.0.0.1:6006/?path=/story/components-money--kopecks).
+
+В группе **Catalog** открой [сетку аукциона](http://127.0.0.1:6006/?path=/story/catalog-cataloggrid--default), [очередь лотов](http://127.0.0.1:6006/?path=/story/catalog-lotqueue--active) и [напоминание для гостя](http://127.0.0.1:6006/?path=/story/catalog-reminder--guest-lot). В [Scenarios → BrowseLot](http://127.0.0.1:6006/?path=/story/scenarios-browselot--default) переключай фото, добавь лот в избранное и вернись к карточке. Данные демонстрационные, действия не отправляют запросов и писем.
 
 Статическая сборка и проверки запускаются без сервера каталога. Установи Chromium один раз и повтори установку при смене версии Playwright.
 
@@ -90,6 +93,18 @@ curl -fsS "$base/lots/$lotId"
 ~~~
 
 В `photoUrls` приходят пути от корня сайта. Для локального просмотра добавь перед путём `http://127.0.0.1:8080`. Маршруты веб-страниц из `publicUrl` появятся в WEB-004. Для проверки полного сценария публикации и чтения без подготовки данных запусти `pnpm test:integration`. Временные записи удаляются вместе с тестовым стендом.
+
+## Доставка до ПВЗ
+
+Миграция `016` добавляет пункты выдачи и персональные котировки. Локальная фикстура создаёт два тестовых ПВЗ в Москве и один в Казани. Реальный перевозчик пока не подключён. После запуска Compose можно сразу открыть [справочник городов](http://127.0.0.1:8080/api/v1/shipping-cities). Для просмотра ПВЗ возьми `base` и `lotId` из [проверки каталога](#публичный-каталог).
+
+~~~sh
+curl -fsS "$base/shipping-cities"
+cityId=60000000-0000-4000-8000-000000000001
+curl -fsS "$base/lots/$lotId/delivery-options?cityId=$cityId"
+~~~
+
+В примере выбран город Москва. Если маршрут не указан в лоте, получишь пустую страницу. Для [персональной котировки](../api-contract.md#выбор-доставки) нужен вход по HTTPS. Команда `pnpm test:integration` на отдельном стенде сама публикует лот, запрашивает котировки и проверяет фиксацию ПВЗ через серверную функцию в транзакции. HTTP-приём ставок подключается в RT-003.
 
 ## Гостевой контекст и запрос кода
 

@@ -6,6 +6,8 @@ export const millisecondsPerSecond = 1_000
 
 const millisecondsPerMinute = secondsPerMinute * millisecondsPerSecond
 
+export const deliveryQuoteLifetimeMs = 15 * millisecondsPerMinute
+
 export const emailChallengeTiming = {
   guestLifetimeSeconds: hoursPerDay * secondsPerHour,
   challengeLifetimeMs: 10 * millisecondsPerMinute,

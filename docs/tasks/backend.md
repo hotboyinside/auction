@@ -449,7 +449,11 @@
 
 Отдай города, маршруты, ПВЗ, точную цену и срок. Сохраняй привязанную к покупателю и лоту котировку с TTL. Используй пилотные фикстуры маршрутов. Дай ставочному модулю порт для атомарной фиксации первой принятой котировки.
 
-**Компоненты и предполагаемые пути** — `services/auctions/src/shipping-quotes/`, `services/auctions/migrations/` (SQL для shipping). Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
+**Реализация** — [маршруты](../../services/auctions/src/routes/delivery.routes.ts), [модуль доставки](../../services/auctions/src/modules/delivery/), [миграция 016](../../services/auctions/migrations/016-delivery-quotes.sql), [тестовые ПВЗ](../../infra/postgres/fixtures/auction.sql). [Правила повторов и обновления цены](../api-contract.md#выбор-доставки).
+
+В RT-003 используй один клиент транзакции READ COMMITTED. Сначала `auctions.lockLot(client, lotId)` блокирует аукцион и лот. Проверь сохранённое решение по UUID. Только для новой заявки вызови `prepareDeliveryForBid(client, { buyerId, lotId, deliveryQuoteId })`. Функция ждёт освобождения выбора ПВЗ, читает условия и получает из PostgreSQL единое время `decidedAt`. Это время возвращается и при недействительной котировке, чтобы сохранить [порядок отказов](../api-contract.md#ставки-дедлайн-и-связь).
+
+Проверка сама по себе не фиксирует выбор. Если `quote === null`, на этапе проверки доставки верни `DELIVERY_QUOTE_INVALID`. Вызови `await decision.lock()` только при принятии ставки и до записи новой цены. Результат `null` также означает отказ. При откате транзакции фиксация ПВЗ отменяется. [Пример в интеграционном тесте](../../tests/integration/fixtures/delivery-bid.mjs).
 
 <a id="back-009-критерии-приёмки"></a>
 
@@ -461,7 +465,7 @@
 
 ### Проверка
 
-- `pnpm test:integration delivery-quotes`
+- `pnpm test:integration` — [HTTP и PostgreSQL](../../tests/integration/delivery-quotes.test.ts), [проверка транзакции будущей ставки](../../tests/integration/fixtures/delivery-bid.mjs).
 
 <a id="back-009-параллельность"></a>
 

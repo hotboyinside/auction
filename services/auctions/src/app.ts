@@ -5,6 +5,7 @@ import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
 import { catalogRoutes } from './routes/catalog.routes.js'
+import { deliveryRoutes } from './routes/delivery.routes.js'
 import { auctionsRoutes } from './routes/auctions.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
@@ -57,9 +58,11 @@ export function buildApp({
   if (databaseUrl) {
     app.register(postgresPlugin, { connectionString: databaseUrl })
     // Вне production можно запускать отдельный экземпляр с временным ключом.
-    app.register(catalogRoutes, {
-      secret: catalogCursorSecret ?? randomBytes(32).toString('base64url'),
-    })
+    const cursorSecret =
+      catalogCursorSecret ?? randomBytes(32).toString('base64url')
+
+    app.register(catalogRoutes, { secret: cursorSecret })
+    app.register(deliveryRoutes, { cursorSecret, auth: emailChallenge })
   }
 
   if (fixtureEnabled && databaseUrl) {

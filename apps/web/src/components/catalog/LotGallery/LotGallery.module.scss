@@ -1,0 +1,63 @@
+@use '../../../styles/functions' as *;
+
+.gallery {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.main {
+  position: relative;
+}
+
+.preview {
+  border-radius: var(--radius-photo);
+
+  img {
+    object-fit: contain;
+  }
+}
+
+.counter {
+  position: absolute;
+  bottom: var(--space-3);
+  right: var(--space-3);
+  background: var(--color-photo-label-background);
+  color: var(--color-photo-label-text);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.strip {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.thumb {
+  width: clamp(var(--control-min), 20%, #{to-rem(88px)});
+  cursor: pointer;
+  background: transparent;
+  padding: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-photo);
+
+  &:hover {
+    border-color: var(--color-border-control);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--color-action-primary);
+  }
+
+  > span {
+    border-radius: var(--radius-control);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color var(--motion-fast) var(--ease-standard);
+  }
+}

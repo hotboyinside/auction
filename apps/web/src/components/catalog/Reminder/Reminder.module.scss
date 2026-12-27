@@ -1,0 +1,18 @@
+.title {
+  margin: 0;
+  font-size: var(--font-subheading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-metric);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

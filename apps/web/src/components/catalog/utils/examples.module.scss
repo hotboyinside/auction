@@ -1,0 +1,43 @@
+@use '../../../styles/functions' as *;
+
+.catalog,
+.card,
+.section {
+  width: min(100% - var(--page-gutter) * 2, var(--page-width));
+  margin: var(--page-gutter) auto;
+  overflow-wrap: anywhere;
+
+  // В макете все четыре вещи сняты на одном листе. Кадрируем только в историях.
+  img {
+    transform: scale(2.01);
+  }
+
+  img[src$='#console'] {
+    transform-origin: left top;
+  }
+  img[src$='#case'] {
+    transform-origin: right top;
+  }
+  img[src$='#gamepad'] {
+    transform-origin: left bottom;
+  }
+  img[src$='#player'] {
+    transform-origin: right bottom;
+  }
+  img[src$='#display'] {
+    transform-origin: 17% 8%;
+    transform: scale(4);
+  }
+  img[src$='#cartridge'] {
+    transform-origin: 33% 33%;
+    transform: scale(4);
+  }
+}
+
+.card {
+  max-width: to-rem(360px);
+}
+
+.section {
+  max-width: to-rem(736px);
+}

@@ -5,16 +5,22 @@ import { sample } from '../ui/utils/sample'
 import { AlertCircleIcon } from './AlertCircleIcon'
 import { AlertTriangleIcon } from './AlertTriangleIcon'
 import { CheckCircleIcon } from './CheckCircleIcon'
+import { HeartIcon } from './HeartIcon'
+import { ImageOffIcon } from './ImageOffIcon'
 import { InfoIcon } from './InfoIcon'
 import { RefreshIcon } from './RefreshIcon'
+import { Share2Icon } from './Share2Icon'
 import styles from './Icons.module.scss'
 
 const icons = {
   AlertCircleIcon,
   AlertTriangleIcon,
   CheckCircleIcon,
+  HeartIcon,
+  ImageOffIcon,
   InfoIcon,
   RefreshIcon,
+  Share2Icon,
 }
 
 const sizes = [16, 20, 24, 32]

@@ -1,0 +1,31 @@
+@use '../../../styles/functions' as *;
+
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-background-inset);
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption);
+  container-type: inline-size;
+
+  img {
+    object-fit: cover;
+  }
+}
+
+.missing {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+
+  @container (width < #{to-rem(96px)}) {
+    span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+}

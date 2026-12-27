@@ -1,5 +1,6 @@
 export const apiErrorCodes = {
   challengeExpired: 'CHALLENGE_EXPIRED',
+  deliverySelectionLocked: 'DELIVERY_SELECTION_LOCKED',
   forbidden: 'FORBIDDEN',
   guestContextRefreshRequired: 'GUEST_CONTEXT_REFRESH_REQUIRED',
   idempotencyKeyReused: 'IDEMPOTENCY_KEY_REUSED',
