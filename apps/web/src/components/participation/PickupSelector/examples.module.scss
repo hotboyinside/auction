@@ -1,0 +1,5 @@
+@use '../../../styles/functions' as *;
+
+.phone {
+  --picker-width: #{to-rem(390px)};
+}

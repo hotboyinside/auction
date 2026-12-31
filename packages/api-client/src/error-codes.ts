@@ -1,4 +1,6 @@
 export const apiErrorCodes = {
+  bidRequestIdReused: 'BID_REQUEST_ID_REUSED',
+  bidRequestNotFound: 'BID_REQUEST_NOT_FOUND',
   challengeExpired: 'CHALLENGE_EXPIRED',
   deliverySelectionLocked: 'DELIVERY_SELECTION_LOCKED',
   forbidden: 'FORBIDDEN',

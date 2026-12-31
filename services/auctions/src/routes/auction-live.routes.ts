@@ -3,7 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import type { SnapshotDependencies } from '../modules/foundation/snapshot.controller.js'
 import { getPostgresPool } from '../plugins/postgres.js'
 import { createSnapshotRepository } from '../modules/foundation/snapshot.repository.js'
-import { listenForSnapshotUpdates } from '../modules/foundation/snapshot.updates.js'
+import { createSnapshotUpdates } from '../modules/foundation/snapshot.updates.js'
 import { createSnapshotController } from '../modules/foundation/snapshot.controller.js'
 import {
   snapshotParams,
@@ -16,19 +16,23 @@ async function disableCache(_request: FastifyRequest, reply: FastifyReply) {
 }
 
 type AuctionLiveRouteOptions =
-  { connectionString: string } | SnapshotDependencies
+  { connectionString: string; fixtureEnabled?: boolean } | SnapshotDependencies
 
 export const auctionLiveRoutes: FastifyPluginAsync<
   AuctionLiveRouteOptions
 > = async (app, options) => {
   let dependencies: SnapshotDependencies
+  let prepareStream: (() => Promise<void>) | undefined
 
   if ('connectionString' in options) {
-    const repository = createSnapshotRepository(getPostgresPool(app))
-    const snapshotUpdates = await listenForSnapshotUpdates(
-      options.connectionString,
+    const repository = createSnapshotRepository(
+      getPostgresPool(app),
+      options.fixtureEnabled,
     )
 
+    const snapshotUpdates = createSnapshotUpdates(options.connectionString)
+
+    prepareStream = snapshotUpdates.prepare
     app.addHook('preClose', async () => snapshotUpdates.close())
     dependencies = { repository, snapshotUpdates }
   } else {
@@ -52,6 +56,7 @@ export const auctionLiveRoutes: FastifyPluginAsync<
     url: path + '/stream',
     onRequest: disableCache,
     schema: { params: snapshotParams, headers: streamHeaders },
+    ...(prepareStream ? { preHandler: prepareStream } : {}),
     handler: streamSnapshot,
   })
 }

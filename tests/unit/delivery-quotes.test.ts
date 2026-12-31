@@ -41,8 +41,15 @@ test('a quote is valid up to the last millisecond only for unchanged delivery te
   const option = { point: pickupPoint, priceMinor: 0, estimatedDays: 2 }
   let now = new Date(quote.expiresAt.getTime() - 1)
   let current: typeof option | null = option
+  let isAvailable = true
   const client = {
     async query(sql: string, values: unknown[]) {
+      if (sql.includes('lock_bid_pickup_point')) {
+        assert.deepEqual(values, [pickupPoint.id, cityId])
+
+        return { rows: [{ isAvailable }] }
+      }
+
       if (sql.includes('clock_timestamp()')) {
         return { rows: [{ now }] }
       }
@@ -82,6 +89,9 @@ test('a quote is valid up to the last millisecond only for unchanged delivery te
     assert.equal((await prepareDeliveryForBid(client, input)).quote, null)
   }
 
+  current = option
+  isAvailable = false
+  assert.equal((await prepareDeliveryForBid(client, input)).quote, null)
   quote.lockedAt = quote.createdAt
   now = new Date(quote.expiresAt.getTime() + 1)
   const locked = await prepareDeliveryForBid(client, input)

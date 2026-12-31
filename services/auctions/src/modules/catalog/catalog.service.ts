@@ -5,7 +5,7 @@ import {
   withdrawalReasons,
 } from '../../constants/auction-reasons.js'
 import { auctionStatuses } from '@auction/api-client/auction-statuses'
-import { lotStatuses } from '@auction/api-client/lot-statuses'
+import { toLotState } from '../live/snapshot/lot-state.js'
 import { defaultPageSize } from '../../constants/pagination.js'
 import { createPagination } from '../../utils/pagination.js'
 import type {
@@ -121,50 +121,13 @@ export function createCatalogService(repository: Repository, secret: string) {
         throw new HttpProblem(404, apiErrorCodes.notFound, 'Lot not found')
       }
 
-      const {
-        version,
-        status,
-        withdrawnAt,
-        publicReasonCode,
-        photoKeys,
-        ...row
-      } = result
-
-      // До подключения торгов подтверждённый итог есть только у снятых лотов.
-      if (
-        status !== lotStatuses.scheduled &&
-        !(status === lotStatuses.cancelled && withdrawnAt && publicReasonCode)
-      ) {
-        throw new HttpProblem(
-          503,
-          apiErrorCodes.serviceUnavailable,
-          'The lot state is temporarily unavailable',
-        )
-      }
+      const { state, photoKeys, ...row } = result
 
       return {
         ...row,
         publicUrl: '/lots/' + row.id,
         photoUrls: photoKeys.map(photoUrl),
-        live: {
-          lotId: row.id,
-          lotVersion: version,
-          status,
-          currentPriceMinor: null,
-          nextBidMinor: null,
-          endsAt: null,
-          hardEndsAt: null,
-          outcome:
-            withdrawnAt && publicReasonCode
-              ? {
-                  status: lotStatuses.cancelled,
-                  finalizedAt: withdrawnAt.toISOString(),
-                  finalPriceMinor: null,
-                  publicReasonCode,
-                  publicReason: withdrawalReasons[publicReasonCode],
-                }
-              : null,
-        },
+        live: toLotState(state),
       }
     },
   }

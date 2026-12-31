@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import styles from './Dialog.module.scss'
 
 type DialogProps = {
@@ -14,7 +14,8 @@ export function Dialog({ isOpen, title, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  useEffect(() => {
+  // Закрываем до удаления из DOM, чтобы браузер вернул фокус инициатору.
+  useLayoutEffect(() => {
     const dialog = ref.current
 
     if (!isOpen || !dialog) {

@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { Client } from 'pg'
 import { postgresTimeouts, snapshotTiming } from '../../constants/timing.js'
 
-export async function listenForSnapshotUpdates(connectionString: string) {
+export function createSnapshotUpdates(connectionString: string) {
   const listeners = new Set<{
     update: (id: string) => void
     close: () => void
@@ -10,6 +10,7 @@ export async function listenForSnapshotUpdates(connectionString: string) {
 
   const stop = new AbortController()
   let client: Client | undefined
+  let initial: Promise<void> | undefined
   let recovery: Promise<void> | undefined
   let available = false
 
@@ -102,9 +103,20 @@ export async function listenForSnapshotUpdates(connectionString: string) {
     }
   }
 
-  await connect()
-
   return {
+    // Только первый SSE на процессе открывает LISTEN, до чтения снимка.
+    // Последующие разрывы восстанавливает reconnect.
+    async prepare() {
+      if (stop.signal.aborted) {
+        return
+      }
+
+      initial ??= connect().catch(() => {
+        // subscribe вернёт отказ (503), следующий запрос снова попробует подключиться.
+        initial = undefined
+      })
+      await initial
+    },
     subscribe(listener: { update: (id: string) => void; close: () => void }) {
       if (!available) {
         return undefined
@@ -117,12 +129,11 @@ export async function listenForSnapshotUpdates(connectionString: string) {
     async close() {
       stop.abort()
       closeStreams()
+      await initial
       await recovery
       await closeClient()
     },
   }
 }
 
-export type SnapshotUpdates = Awaited<
-  ReturnType<typeof listenForSnapshotUpdates>
->
+export type SnapshotUpdates = ReturnType<typeof createSnapshotUpdates>

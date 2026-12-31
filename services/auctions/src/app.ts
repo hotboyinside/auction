@@ -4,6 +4,7 @@ import type { HttpAppOptions } from '@auction/http'
 import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
+import { bidsRoutes } from './routes/bids.routes.js'
 import { catalogRoutes } from './routes/catalog.routes.js'
 import { deliveryRoutes } from './routes/delivery.routes.js'
 import { auctionsRoutes } from './routes/auctions.routes.js'
@@ -63,16 +64,17 @@ export function buildApp({
 
     app.register(catalogRoutes, { secret: cursorSecret })
     app.register(deliveryRoutes, { cursorSecret, auth: emailChallenge })
-  }
-
-  if (fixtureEnabled && databaseUrl) {
-    app.register(auctionLiveRoutes, { connectionString: databaseUrl })
+    app.register(auctionLiveRoutes, {
+      connectionString: databaseUrl,
+      fixtureEnabled: fixtureEnabled ?? false,
+    })
   }
 
   if (emailChallenge) {
     app.register(emailChallengeRoutes, emailChallenge)
     app.register(sessionRoutes, emailChallenge)
     app.register(auctionsRoutes, emailChallenge)
+    app.register(bidsRoutes, emailChallenge)
     app.register(sellerRoutes, emailChallenge)
 
     app.register(async (scope) => {

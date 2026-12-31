@@ -42,7 +42,15 @@ export const Disabled: Story = {
   args: { disabled: true, hint: 'Доставка в этот город недоступна' },
 }
 
-export const Error: Story = { args: { error: 'Укажите город получения' } }
+export const Error: Story = {
+  args: { hint: 'Выберите город из списка', error: 'Укажите город получения' },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Выберите город из списка')).toBeNull()
+    await expect(canvas.getByRole('combobox')).toHaveAccessibleDescription(
+      'Укажите город получения',
+    )
+  },
+}
 
 export const Loading: Story = {
   args: { disabled: true, children: <option>Загружаем города…</option> },

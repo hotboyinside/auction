@@ -5,7 +5,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { createSessionRepository } from '../modules/auth/session/session.repository.js'
 import { createSessionService } from '../modules/auth/session/session.service.js'
 import { createListingsController } from '../modules/listings/listings.controller.js'
-import { validateListingJsonAmounts } from '../modules/listings/listings.json.js'
+import { registerMonetaryJsonParser } from '../utils/monetary-json.js'
 import { createListingsRepository } from '../modules/listings/listings.repository.js'
 import {
   editorListingQuery,
@@ -51,39 +51,7 @@ export const listingsRoutes: FastifyPluginAsync<ListingsRouteOptions> = async (
     reply.header('Cache-Control', 'private, no-store')
   })
 
-  const parseJson = app.getDefaultJsonParser('error', 'error')
-  app.removeContentTypeParser('application/json')
-  app.addContentTypeParser<string>(
-    'application/json',
-    { parseAs: 'string' },
-    (request, body, done) => {
-      void parseJson(request, body, (error, parsed) => {
-        if (error) {
-          done(error)
-
-          return
-        }
-
-        try {
-          validateListingJsonAmounts(body)
-        } catch (validationError) {
-          done(
-            validationError instanceof HttpProblem
-              ? validationError
-              : new HttpProblem(
-                  400,
-                  apiErrorCodes.invalidRequest,
-                  'Invalid JSON body',
-                ),
-          )
-
-          return
-        }
-
-        done(null, parsed)
-      })
-    },
-  )
+  registerMonetaryJsonParser(app)
 
   app.setErrorHandler((error) => {
     if (isPostgresUnavailable(error)) {

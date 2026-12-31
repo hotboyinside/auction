@@ -1,6 +1,6 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { apiRoutes, type ApiPath } from '../constants/apiRoutes'
-import { httpTimeouts } from '../constants/timing'
+import { httpTimeouts, maxRetryAfterSeconds } from '../constants/timing'
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
@@ -30,10 +30,12 @@ export class ApiError extends Error {
   readonly code: string
   readonly detail?: string
   readonly requestId?: string
+  readonly retryAfterSeconds?: number
 
   constructor(
     readonly status: number,
     body: unknown,
+    headers?: Headers,
   ) {
     const problem =
       body !== null && typeof body === 'object'
@@ -50,6 +52,16 @@ export class ApiError extends Error {
     this.detail = detail
     this.requestId =
       typeof problem.requestId === 'string' ? problem.requestId : undefined
+
+    const retryAfter = headers?.get('Retry-After')
+
+    if (retryAfter && /^[0-9]+$/.test(retryAfter)) {
+      const seconds = Number(retryAfter)
+
+      if (seconds >= 1 && seconds <= maxRetryAfterSeconds) {
+        this.retryAfterSeconds = seconds
+      }
+    }
   }
 }
 
@@ -97,7 +109,7 @@ async function send<T>(
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, data)
+    throw new ApiError(response.status, data, response.headers)
   }
 
   return data as T

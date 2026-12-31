@@ -2,13 +2,20 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
-import { advanceFixture, auctionId, auctionPath, origin } from '../fixture.js'
+import type { components } from '../../packages/api-client/src/types.js'
+import {
+  bidder,
+  bidPath,
+  bidResponse,
+  openLot,
+  publishedLot,
+  submitBid,
+} from '../bid-fixture.js'
+import { read } from '../catalog-fixture.js'
+import { isStorageEnabled } from '../storage-fixture.js'
+import { advanceFixture, auctionPath, origin } from '../fixture.js'
 
-type Snapshot = {
-  auctionId: string
-  auctionVersion: number
-  activeLot: { currentPriceMinor: number }
-}
+type Snapshot = components['schemas']['AuctionSnapshot']
 
 async function readHttp(): Promise<Snapshot> {
   const response = await fetch(origin + auctionPath + '/snapshot')
@@ -18,8 +25,12 @@ async function readHttp(): Promise<Snapshot> {
   return response.json()
 }
 
-async function* stream(signal: AbortSignal, waitForRecovery = false) {
-  const url = origin + auctionPath + '/stream'
+async function* stream(
+  signal: AbortSignal,
+  waitForRecovery = false,
+  path = auctionPath,
+) {
+  const url = origin + path + '/stream'
   let response = await fetch(url, { signal })
 
   while (waitForRecovery && response.status === 503) {
@@ -55,7 +66,8 @@ async function* stream(signal: AbortSignal, waitForRecovery = false) {
         assert.equal(event, 'event: auction.snapshot')
         assert.ok(data?.startsWith('data: '))
         const value = JSON.parse(data.slice(6)) as Snapshot
-        assert.equal(id, 'id: ' + auctionId + ':' + value.auctionVersion)
+        assert.equal('/api/v1/auctions/' + value.auctionId, path)
+        assert.equal(id, 'id: ' + value.auctionId + ':' + value.auctionVersion)
         yield value
       }
     }
@@ -184,9 +196,12 @@ test('PostgreSQL commit updates SSE and a new connection starts at the latest ve
     const update = (await frames.next()).value
     assert.equal(update?.auctionVersion, initial.auctionVersion + 1)
     assert.ok(update)
+    const currentPrice = update.activeLot?.currentPriceMinor
+    const initialPrice = initial.activeLot?.currentPriceMinor
     assert.ok(
-      update.activeLot.currentPriceMinor > initial.activeLot.currentPriceMinor,
+      typeof currentPrice === 'number' && typeof initialPrice === 'number',
     )
+    assert.ok(currentPrice > initialPrice)
   } finally {
     await frames.return()
   }
@@ -202,3 +217,57 @@ test('PostgreSQL commit updates SSE and a new connection starts at the latest ve
     await reconnected.return()
   }
 })
+
+// Проверки одного LISTEN идут последовательно, включая принудительный разрыв выше.
+test(
+  'a committed bid updates the public lot, snapshot and anonymous SSE observer',
+  {
+    skip: !isStorageEnabled,
+    timeout: 60_000,
+  },
+  async () => {
+    const { path, lotPath, lotId, startPrice } = await publishedLot()
+    openLot(lotId, 15)
+    const { session, quote } = await bidder(lotPath)
+    // Обновление должно прийти по NOTIFY раньше периодического снимка через 10 секунд.
+    const frames = stream(AbortSignal.timeout(8_000), false, path)
+
+    try {
+      const initial = (await frames.next()).value
+      assert.ok(initial)
+      const result = await bidResponse(
+        await submitBid(bidPath(lotPath), session, {
+          amountMinor: startPrice,
+          deliveryQuoteId: quote.id,
+        }),
+      )
+
+      assert.equal(result.decision.outcome, 'accepted')
+      const update = (await frames.next()).value
+      assert.ok(update)
+      assert.equal(update.auctionVersion, initial.auctionVersion + 1)
+      assert.equal(
+        result.current.endsAt,
+        new Date(Date.parse(result.decision.decidedAt) + 20_000).toISOString(),
+      )
+      const snapshot = await read<Snapshot>(path + '/snapshot')
+      const lot = await read<components['schemas']['Lot']>(lotPath)
+
+      assert.equal(snapshot.auctionVersion, update.auctionVersion)
+      assert.deepEqual(snapshot.activeLot, result.current)
+      assert.deepEqual(lot.live, result.current)
+      assert.deepEqual(update.activeLot, result.current)
+
+      for (const secret of [
+        session.userId,
+        quote.id,
+        result.decision.id,
+        quote.pickupPoint.address,
+      ]) {
+        assert.ok(!JSON.stringify([snapshot, update, lot]).includes(secret))
+      }
+    } finally {
+      await frames.return()
+    }
+  },
+)

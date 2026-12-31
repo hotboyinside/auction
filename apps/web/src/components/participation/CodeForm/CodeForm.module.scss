@@ -1,0 +1,27 @@
+.form {
+  display: grid;
+  width: 100%;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  letter-spacing: 0.3em;
+}
+
+.change {
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--color-action-primary);
+  min-height: var(--control-min);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+
+  &:disabled {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+  }
+}

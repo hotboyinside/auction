@@ -103,6 +103,7 @@ test('web request exposes the standard problem fields', async (context) => {
       status: 429,
       headers: {
         'Content-Type': 'application/problem+json',
+        'Retry-After': '37',
       },
     },
   )
@@ -113,6 +114,7 @@ test('web request exposes the standard problem fields', async (context) => {
     assert.ok(error instanceof ApiError)
     assert.equal(error.status, 429)
     assert.equal(error.code, 'RATE_LIMITED')
+    assert.equal(error.retryAfterSeconds, 37)
     assert.equal(
       error.detail,
       'Try again after the interval specified in Retry-After.',
@@ -121,6 +123,40 @@ test('web request exposes the standard problem fields', async (context) => {
 
     return true
   })
+})
+
+test('only Retry-After seconds within the API range are exposed', async (context) => {
+  const headers = new Headers()
+  context.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ code: 'SERVICE_UNAVAILABLE' }, { status: 503, headers }),
+  )
+
+  for (const value of [
+    null,
+    '',
+    '0',
+    '-1',
+    '1.5',
+    '2s',
+    '1e2',
+    '3601',
+    '1',
+    '3600',
+  ]) {
+    if (value !== null) {
+      headers.set('Retry-After', value)
+    }
+
+    await assert.rejects(request(path), (error) => {
+      assert.ok(error instanceof ApiError)
+      const expected =
+        value === '1' || value === '3600' ? Number(value) : undefined
+
+      assert.equal(error.retryAfterSeconds, expected, String(value))
+
+      return true
+    })
+  }
 })
 
 test('web request distinguishes a proxy error from an invalid successful response', async (context) => {

@@ -130,12 +130,20 @@ export const Account: Story = {
 export const InvalidEmail: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const input = canvas.getByRole('textbox')
+    const description =
+      'Сначала пришлём ссылку для подтверждения. Аккаунт не создаётся'
+
+    await expect(input).toHaveAccessibleDescription(description)
     await userEvent.click(canvas.getByRole('button'))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Введите email',
     )
     await expect(input).toHaveFocus()
     await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(canvas.getByText(description)).toBeVisible()
+    await expect(input).toHaveAccessibleDescription(
+      description + ' Введите email',
+    )
 
     await userEvent.type(input, 'vera@host{Enter}')
     await expect(canvas.getByRole('alert')).toHaveTextContent(
@@ -146,6 +154,7 @@ export const InvalidEmail: Story = {
     await userEvent.type(input, '.test')
     await expect(canvas.queryByRole('alert')).toBeNull()
     await expect(input).toHaveAttribute('aria-invalid', 'false')
+    await expect(input).toHaveAccessibleDescription(description)
     await userEvent.keyboard('{Enter}')
     await expect(args.onSubscribe).toHaveBeenCalledTimes(1)
     await expect(args.onSubscribe).toHaveBeenCalledWith({

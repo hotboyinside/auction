@@ -11,6 +11,7 @@ import {
   type createDeliveryRepository,
   findOptions,
   findQuote,
+  lockBidPickupPoint,
   lockSelection,
   markLocked,
   type QuoteRow,
@@ -51,13 +52,21 @@ async function findBidQuote(
     return locked.id === deliveryQuoteId.toLowerCase() ? locked : null
   }
 
-  const quote = await findQuote(client, buyerId, lotId, deliveryQuoteId)
+  // Отсеиваем просроченную котировку до ожидания ПВЗ. После блокировок
+  // проверяем срок повторно по общему времени решения о ставке.
+  const quote = await findQuote(client, buyerId, lotId, deliveryQuoteId, 'bid')
 
   if (!quote) {
     return null
   }
 
   const { pickupPoint } = quote
+
+  if (!(await lockBidPickupPoint(client, pickupPoint))) {
+    return null
+  }
+
+  // После ожидания справочника заново читаем адрес и условия в READ COMMITTED.
   const options = await findOptions(client, lotId, {
     pickupPointId: pickupPoint.id,
   })

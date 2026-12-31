@@ -37,4 +37,12 @@ export const Disabled: Story = {
   },
 }
 
-export const Error: Story = { args: { error: 'Опишите состояние вещи' } }
+export const Error: Story = {
+  args: { error: 'Опишите состояние вещи' },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(meta.args.hint)).toBeNull()
+    await expect(canvas.getByRole('textbox')).toHaveAccessibleDescription(
+      'Опишите состояние вещи',
+    )
+  },
+}

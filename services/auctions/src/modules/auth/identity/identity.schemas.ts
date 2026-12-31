@@ -1,3 +1,4 @@
+import { emailField } from '@auction/api-client/validation'
 import { actorRoles } from '@auction/http'
 
 export const introspectionBody = {
@@ -24,7 +25,7 @@ export const editorAssertionBody = {
   type: 'object',
   properties: {
     id: { type: 'string', format: 'uuid' },
-    email: { type: 'string', format: 'email', maxLength: 254 },
+    email: emailField,
     hasMfa: { type: 'boolean' },
     expiresAtMs: {
       type: 'integer',

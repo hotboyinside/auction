@@ -1,0 +1,37 @@
+@use '../../../styles/functions' as *;
+
+.prepare {
+  max-width: to-rem(496px);
+  margin: 0 auto;
+
+  h1 {
+    margin: 0;
+    font-size: var(--font-heading);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
+  }
+}
+
+.lot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border-default);
+
+  small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-caption);
+  }
+
+  strong {
+    display: block;
+  }
+}
+
+.lot .photo {
+  width: var(--space-16);
+  border-radius: var(--radius-control);
+  flex-shrink: 0;
+}

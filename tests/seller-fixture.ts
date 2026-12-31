@@ -77,14 +77,17 @@ export async function approveSeller(
   return editor
 }
 
+const psql = ['compose', 'exec', '-T', 'postgres', 'sh', '-ec']
+
 const appPsql = [
-  'compose',
-  'exec',
-  '-T',
-  'postgres',
-  'sh',
-  '-ec',
+  ...psql,
   'PGPASSWORD="$AUCTION_DB_APP_PASSWORD" exec psql -w -XAtq -h 127.0.0.1 -U auctions_app -d auctions -v ON_ERROR_STOP=1 "$@"',
+  'psql',
+]
+
+const ownerPsql = [
+  ...psql,
+  'PGPASSWORD="$AUCTION_DB_OWNER_PASSWORD" exec psql -w -XAtq -h 127.0.0.1 -U auctions_owner -d auctions -v ON_ERROR_STOP=1 "$@"',
   'psql',
 ]
 
@@ -93,7 +96,7 @@ export function reviewDuringAccountChange(
   startReview: () => Promise<Response>,
   applyChange: (execute: (sql: string) => void) => void,
 ) {
-  return withRowLock('accounts', accountId, 1, startReview, applyChange)
+  return withLock('accounts', accountId, 1, startReview, applyChange)
 }
 
 export function raceOnListing(
@@ -101,7 +104,7 @@ export function raceOnListing(
   first: () => Promise<Response>,
   second: () => Promise<Response>,
 ) {
-  return withRowLock('listings', listingId, 2, () =>
+  return withLock('listings', listingId, 2, () =>
     Promise.all([first(), second()] as const),
   )
 }
@@ -111,9 +114,16 @@ export function raceOnAuction(
   first: () => Promise<Response>,
   second: () => Promise<Response>,
 ) {
-  return withRowLock('auction_events', auctionId, 2, () =>
+  return withLock('auction_events', auctionId, 2, () =>
     Promise.all([first(), second()] as const),
   )
+}
+
+export function whileAuctionIsLocked<T>(
+  auctionId: string,
+  run: () => Promise<T>,
+) {
+  return withLock('auction_events', auctionId, 0, run)
 }
 
 // Второй запрос может ждать первый, который уже ждёт блокировку теста.
@@ -129,14 +139,59 @@ const countWaiters = `
   SELECT count(*) FROM blocked WHERE pid <> :'blocker'::int;
 `
 
-async function withRowLock<T>(
-  table: 'accounts' | 'listings' | 'auction_events',
+export function bidDuringPointDeactivation(
+  pointId: string,
+  start: () => Promise<Response>,
+) {
+  return withLock('pickup_points', pointId, 1, start, (execute) => {
+    execute(
+      "UPDATE auctions.pickup_points SET is_active = false WHERE id = :'owner';",
+    )
+  })
+}
+
+export function whilePickupPointIsLocked<T>(
+  pointId: string,
+  run: () => Promise<T>,
+) {
+  return withLock('pickup_points', pointId, 0, run)
+}
+
+// Сравниваем начало реального ожидания с обоими дедлайнами на часах PostgreSQL.
+// Даже если опрос задержался, время начала ожидания остаётся доступным до COMMIT.
+const selectionWait = `
+  SELECT locks.waitstart < q.expires_at AND locks.waitstart < l.ends_at
+  FROM pg_locks locks
+  JOIN auctions.delivery_quotes q ON q.id = :'quote'
+  JOIN auctions.lots l ON l.id = q.lot_id
+  WHERE locks.locktype = 'advisory' AND NOT locks.granted
+    AND :'blocker'::int = ANY(pg_blocking_pids(locks.pid));
+`
+
+export function bidWhileSelectionIsLocked(
+  quoteId: string,
+  start: () => Promise<Response>,
+) {
+  return withLock('delivery_selection', quoteId, 1, start, (execute) => {
+    execute(`SELECT pg_sleep(GREATEST(0, extract(epoch FROM expires_at - clock_timestamp())))
+             FROM auctions.delivery_quotes WHERE id = :'owner';`)
+  })
+}
+
+async function withLock<T>(
+  resource:
+    | 'accounts'
+    | 'listings'
+    | 'auction_events'
+    | 'delivery_selection'
+    | 'pickup_points',
   rowId: string,
   expectedWaiters: number,
   start: () => Promise<T>,
   applyChange?: (execute: (sql: string) => void) => void,
 ) {
-  const lock = spawn('docker', [...appPsql, '-v', 'owner=' + rowId], {
+  const script = resource === 'pickup_points' ? ownerPsql : appPsql
+  const lock = spawn('docker', [...script, '-v', 'owner=' + rowId], {
     stdio: ['pipe', 'pipe', 'inherit'],
     timeout: 8_000,
   })
@@ -147,9 +202,14 @@ async function withRowLock<T>(
 
   try {
     const locked = once(lines, 'line')
-    lock.stdin.write(
-      `BEGIN;\nSELECT id FROM auctions.${table} WHERE id = :'owner' FOR NO KEY UPDATE \\gset\nSELECT pg_backend_pid();\n`,
-    )
+    const acquire =
+      resource === 'delivery_selection'
+        ? `SELECT pg_advisory_xact_lock(hashtextextended(
+           jsonb_build_array('delivery-selection'::text, buyer_id, lot_id)::text, 0
+         )) FROM auctions.delivery_quotes WHERE id = :'owner'`
+        : `SELECT id FROM auctions.${resource} WHERE id = :'owner' FOR NO KEY UPDATE`
+
+    lock.stdin.write(`BEGIN;\n${acquire} \\gset\nSELECT pg_backend_pid();\n`)
     const pid = await Promise.race([
       locked.then(([line]) => String(line)),
       exited.then(() => ''),
@@ -160,6 +220,16 @@ async function withRowLock<T>(
     pending = start()
     // Собираем ошибку запроса и при неудаче самого барьера.
     pending.catch(() => undefined)
+
+    // Удерживаем строку до завершения всех запросов, которым она не нужна.
+    if (expectedWaiters === 0) {
+      const result = await pending
+      lock.stdin.end('COMMIT;\n')
+      assert.equal((await exited)[0], 0)
+
+      return result
+    }
+
     let waiters = 0
 
     for (let attempt = 0; attempt < 20; attempt++) {
@@ -185,8 +255,23 @@ async function withRowLock<T>(
     assert.equal(
       waiters,
       expectedWaiters,
-      `Expected ${expectedWaiters} blocked requests on ${table}, found ${waiters}`,
+      `Expected ${expectedWaiters} blocked requests on ${resource}, found ${waiters}`,
     )
+
+    if (resource === 'delivery_selection') {
+      const wasWaitingBeforeDeadline = execFileSync(
+        'docker',
+        [...appPsql, '-v', 'blocker=' + pid, '-v', 'quote=' + rowId],
+        { input: selectionWait, encoding: 'utf8', timeout: 2_000 },
+      ).trim()
+
+      assert.equal(
+        wasWaitingBeforeDeadline,
+        't',
+        'Bid must start waiting before both deadlines',
+      )
+    }
+
     applyChange?.((sql) => lock.stdin.write(sql + '\n'))
     lock.stdin.end('COMMIT;\n')
     assert.equal((await exited)[0], 0)

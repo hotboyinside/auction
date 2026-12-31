@@ -1,3 +1,5 @@
+import { emailField } from '@auction/api-client/validation'
+
 export const challengeHeaders = {
   type: 'object',
   properties: { 'idempotency-key': { type: 'string', format: 'uuid' } },
@@ -7,7 +9,7 @@ export const challengeHeaders = {
 export const challengeBody = {
   type: 'object',
   properties: {
-    email: { type: 'string', format: 'email', maxLength: 254 },
+    email: emailField,
     returnTo: {
       type: 'string',
       pattern: '^/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?)?$',

@@ -35,6 +35,26 @@ const projection = `id, version, details, created_at AS "createdAt", listing_ver
   CASE WHEN publication_id IS NULL THEN ${draftSql} ELSE ${publishedSql} END AS status,
   CASE WHEN publication_id IS NOT NULL THEN id ELSE NULL END AS "publicAuctionId"`
 
+export async function lockLot(client: PoolClient, lotId: string) {
+  // Снятие, открытие и ставки сериализуются по одной строке аукциона.
+  await client.query(
+    `SELECT id FROM auctions.auction_events
+     WHERE id = (SELECT auction_id FROM auctions.lots WHERE id = $1) FOR NO KEY UPDATE`,
+    [lotId],
+  )
+  const { rows } = await client.query<{
+    status: LotStatus
+    version: number
+    auctionStatus: AuctionStatus
+  }>(
+    `SELECT l.status, l.version, a.status AS "auctionStatus" FROM auctions.lots l
+     JOIN auctions.auction_events a ON a.id = l.auction_id WHERE l.id = $1 FOR NO KEY UPDATE OF l`,
+    [lotId],
+  )
+
+  return rows[0]
+}
+
 export function createAuctionsRepository(pool: Pool) {
   return {
     async list(
@@ -210,25 +230,7 @@ export function createAuctionsRepository(pool: Pool) {
       return rows[0]
     },
 
-    async lockLot(client: PoolClient, lotId: string) {
-      // Снятие и открытие лота сериализуются по одной строке аукциона.
-      await client.query(
-        `SELECT id FROM auctions.auction_events
-         WHERE id = (SELECT auction_id FROM auctions.lots WHERE id = $1) FOR NO KEY UPDATE`,
-        [lotId],
-      )
-      const { rows } = await client.query<{
-        status: LotStatus
-        version: number
-        auctionStatus: AuctionStatus
-      }>(
-        `SELECT l.status, l.version, a.status AS "auctionStatus" FROM auctions.lots l
-         JOIN auctions.auction_events a ON a.id = l.auction_id WHERE l.id = $1 FOR NO KEY UPDATE OF l`,
-        [lotId],
-      )
-
-      return rows[0]
-    },
+    lockLot,
 
     async withdraw(
       client: PoolClient,

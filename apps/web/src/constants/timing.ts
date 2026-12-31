@@ -1,3 +1,6 @@
+export const millisecondsPerSecond = 1_000
+export const maxRetryAfterSeconds = 3_600
+
 export const httpTimeouts = {
   requestMs: 2_500,
   guestBootstrapMs: 1_000,

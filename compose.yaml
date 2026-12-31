@@ -36,7 +36,12 @@ services:
       - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-auction.conf:ro
       - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/auction-definitions.json:ro
     healthcheck:
-      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_listener', '5672']
+      # При первом запуске cookie должен создать брокер, иначе диагностика может создать его от root.
+      test:
+        - CMD-SHELL
+        - >-
+          test -s /var/lib/rabbitmq/.erlang.cookie &&
+          exec gosu rabbitmq rabbitmq-diagnostics -q check_port_listener 5672
       interval: 3s
       timeout: 5s
       retries: 20

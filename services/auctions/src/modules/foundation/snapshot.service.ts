@@ -1,3 +1,8 @@
+import {
+  withdrawalReasonCodes,
+  withdrawalReasons,
+} from '../../constants/auction-reasons.js'
+import { toLotState } from '../live/snapshot/lot-state.js'
 import type { AuctionSnapshot } from '@auction/api-client'
 import { auctionStatuses } from '@auction/api-client/auction-statuses'
 import { lotStatuses } from '@auction/api-client/lot-statuses'
@@ -13,6 +18,23 @@ export async function readSnapshot(
 
   if (!row) {
     return undefined
+  }
+
+  if ('status' in row) {
+    return {
+      auctionId: row.id,
+      auctionVersion: row.version,
+      serverNow: row.serverNow.toISOString(),
+      status: row.status,
+      activeLot: row.active ? toLotState(row.active) : null,
+      lastSettledLot: row.settled ? toLotState(row.settled) : null,
+      ...(row.status === auctionStatuses.cancelled
+        ? {
+            publicReasonCode: withdrawalReasonCodes.auction,
+            publicReason: withdrawalReasons[withdrawalReasonCodes.auction],
+          }
+        : { publicReason: null }),
+    }
   }
 
   return {

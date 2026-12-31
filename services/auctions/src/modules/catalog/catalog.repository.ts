@@ -1,5 +1,5 @@
 import { escapeLiteral, type Pool } from 'pg'
-import type { PublicReasonCode } from '../../constants/auction-reasons.js'
+import { lotStateSql, type LotStateRow } from '../live/snapshot/lot-state.js'
 import { activeAuctionStatuses } from '@auction/api-client/auction-statuses'
 import type {
   Auction,
@@ -18,10 +18,7 @@ type LotRow = Omit<LotSummary, 'publicUrl' | 'thumbnailUrl'> & {
 }
 type LotDetails = Omit<Lot, 'publicUrl' | 'photoUrls' | 'live'> & {
   photoKeys: string[]
-  version: number
-  status: LotSummary['status']
-  withdrawnAt: Date | null
-  publicReasonCode: PublicReasonCode | null
+  state: LotStateRow
 }
 
 // Сохраняем условие частичного индекса auction_events_catalog из миграции 014.
@@ -30,7 +27,7 @@ const activeStatusesSql = activeAuctionStatuses.map(escapeLiteral).join(', ')
 const auctionColumns = `id, status, details ->> 'title' AS title,
   details ->> 'startsAt' AS "startsAt", details ->> 'timeZone' AS "timeZone"`
 
-const lotColumns = `l.id, l.auction_id AS "auctionId", l.position, l.status,
+const lotColumns = `l.id, l.auction_id AS "auctionId", l.position,
   l.details ->> 'title' AS title, l.details -> 'startPriceMinor' AS "startPriceMinor"`
 
 const readyPhotos = `SELECT p.public_key FROM auctions.lot_photos p
@@ -80,7 +77,7 @@ export function createCatalogRepository(pool: Pool) {
     async listLots(auctionId: string, afterPosition: number, limit: number) {
       // Существующее событие с пустой страницей отличается от скрытого черновика.
       const { rows } = await pool.query<LotRow | { id: null }>(
-        `SELECT ${lotColumns}, (${readyPhotos} LIMIT 1) AS "thumbnailKey"
+        `SELECT ${lotColumns}, l.status, (${readyPhotos} LIMIT 1) AS "thumbnailKey"
          FROM auctions.auction_events a
          LEFT JOIN auctions.lots l ON l.auction_id = a.id AND l.position > $2
          WHERE a.id = $1 AND a.publication_id IS NOT NULL
@@ -97,7 +94,7 @@ export function createCatalogRepository(pool: Pool) {
 
     async getLot(id: string) {
       const { rows } = await pool.query<LotDetails>(
-        `SELECT ${lotColumns}, l.version,
+        `SELECT ${lotColumns},
                 l.details ->> 'description' AS description,
                 l.details ->> 'condition' AS condition,
                 l.details ->> 'provenance' AS provenance,
@@ -106,7 +103,7 @@ export function createCatalogRepository(pool: Pool) {
                 jsonb_build_object('displayName', COALESCE(l.details ->> 'sellerDisplayName', 'Продавец')) AS seller,
                 jsonb_build_object('id', c.id, 'name', c.name, 'parentId', c.parent_id) AS category,
                 ARRAY(${readyPhotos}) AS "photoKeys",
-                w.recorded_at AS "withdrawnAt", w.public_reason_code AS "publicReasonCode"
+                ${lotStateSql} AS state
          FROM auctions.lots l
          JOIN auctions.auction_events a ON a.id = l.auction_id
          JOIN auctions.categories c ON c.id = (l.details ->> 'categoryId')::uuid

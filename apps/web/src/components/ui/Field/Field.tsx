@@ -16,6 +16,20 @@ type ControlProps = {
   'aria-invalid': AriaAttributes['aria-invalid']
 }
 
+export function FormDescription({
+  id,
+  children,
+}: {
+  id: string
+  children: ReactNode
+}) {
+  return (
+    <p id={id} className={styles.description}>
+      {children}
+    </p>
+  )
+}
+
 export function Field({
   id,
   label,
@@ -29,9 +43,11 @@ export function Field({
   const controlId = id ?? generatedId
   const hintId = controlId + '-hint'
   const errorId = controlId + '-error'
+  const visibleHint = error ? undefined : hint
   const describedBy =
-    [details, hint && hintId, error && errorId].filter(Boolean).join(' ') ||
-    undefined
+    [details, visibleHint && hintId, error && errorId]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   return (
     <div className={styles.field}>
@@ -41,7 +57,7 @@ export function Field({
         'aria-describedby': describedBy,
         'aria-invalid': error ? true : isInvalid,
       })}
-      {hint && <small id={hintId}>{hint}</small>}
+      {visibleHint && <small id={hintId}>{visibleHint}</small>}
       {error && (
         <small id={errorId} role="alert">
           {error}

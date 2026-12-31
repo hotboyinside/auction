@@ -1,3 +1,4 @@
+import { emailCodeField } from '@auction/api-client/validation'
 import { actorRoles } from '@auction/http'
 
 export const challengeParams = {
@@ -8,7 +9,7 @@ export const challengeParams = {
 
 export const confirmationBody = {
   type: 'object',
-  properties: { code: { type: 'string', pattern: '^[0-9]{6}$' } },
+  properties: { code: emailCodeField },
   required: ['code'],
   additionalProperties: false,
 } as const

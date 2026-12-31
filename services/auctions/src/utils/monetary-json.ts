@@ -1,7 +1,13 @@
+import type { FastifyInstance } from 'fastify'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem } from '@auction/http'
 
-const amountFields = new Set(['startPriceMinor', 'bidStepMinor', 'priceMinor'])
+const amountFields = new Set([
+  'startPriceMinor',
+  'bidStepMinor',
+  'priceMinor',
+  'amountMinor',
+])
 
 function isExactInteger(source: string) {
   const [mantissa = '', exponent = '0'] = source.toLowerCase().split('e')
@@ -14,7 +20,7 @@ function isExactInteger(source: string) {
   )
 }
 
-export function validateListingJsonAmounts(body: string) {
+function validateMonetaryAmounts(body: string) {
   // Node сохраняет исходную запись числа в source, даже если Number уже округлил его.
   JSON.parse(
     body,
@@ -34,6 +40,42 @@ export function validateListingJsonAmounts(body: string) {
       }
 
       return value
+    },
+  )
+}
+
+export function registerMonetaryJsonParser(app: FastifyInstance) {
+  const parseJson = app.getDefaultJsonParser('error', 'error')
+  app.removeContentTypeParser('application/json')
+  app.addContentTypeParser<string>(
+    'application/json',
+    { parseAs: 'string' },
+    (request, body, done) => {
+      void parseJson(request, body, (error, parsed) => {
+        if (error) {
+          done(error)
+
+          return
+        }
+
+        try {
+          validateMonetaryAmounts(body)
+        } catch (validationError) {
+          done(
+            validationError instanceof HttpProblem
+              ? validationError
+              : new HttpProblem(
+                  400,
+                  apiErrorCodes.invalidRequest,
+                  'Invalid JSON body',
+                ),
+          )
+
+          return
+        }
+
+        done(null, parsed)
+      })
     },
   )
 }

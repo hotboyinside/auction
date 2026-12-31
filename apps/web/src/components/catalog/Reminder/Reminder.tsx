@@ -1,19 +1,17 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { emailField } from '@auction/api-client/validation'
+import { useId, useState, useRef, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert } from '../../ui/Alert'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
+import { FormDescription } from '../../ui/Field'
 import { Input } from '../../ui/Input'
 import { Panel } from '../../ui/Panel'
 import type { ReminderInput, ReminderRequest } from '../utils/types'
-import {
-  maxEmailLength,
-  reminderSchema,
-  type ReminderForm,
-} from './Reminder.schema'
+import { emailSchema, type EmailValues } from '../../../schemas/email.schema'
 import styles from './Reminder.module.scss'
 
 export type ReminderProps = {
@@ -117,13 +115,14 @@ function GuestSubscribeForm({
   isPending,
   onSubscribe,
 }: Pick<ReminderProps, 'target' | 'isPending' | 'onSubscribe'>) {
+  const descriptionId = useId()
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ReminderForm>({ resolver: zodResolver(reminderSchema) })
+  } = useForm<EmailValues>({ resolver: zodResolver(emailSchema) })
 
-  function submit({ email }: ReminderForm) {
+  function submit({ email }: EmailValues) {
     if (!isPending) {
       onSubscribe({ ...target, email })
     }
@@ -131,15 +130,18 @@ function GuestSubscribeForm({
 
   return (
     <form className={styles.form} noValidate onSubmit={handleSubmit(submit)}>
+      <FormDescription id={descriptionId}>
+        Сначала пришлём ссылку для подтверждения. Аккаунт не создаётся
+      </FormDescription>
       <Input
         {...register('email')}
         label="Email"
         type="email"
         autoComplete="email"
-        maxLength={maxEmailLength}
+        maxLength={emailField.maxLength}
         required
         disabled={isPending}
-        hint="Сначала пришлём ссылку для подтверждения. Аккаунт не создаётся"
+        aria-describedby={descriptionId}
         error={errors.email?.message}
       />
       <Button type="submit" variant="secondary" isLoading={isPending}>

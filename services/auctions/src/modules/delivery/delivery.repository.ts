@@ -79,6 +79,7 @@ export async function findQuote(
   buyerId: string,
   lotId: string,
   id: string | null,
+  purpose: 'read' | 'bid' = 'read',
 ) {
   const { rows } = await database.query<QuoteRow>(
     `SELECT id, lot_id AS "lotId", created_at AS "createdAt", expires_at AS "expiresAt",
@@ -86,11 +87,25 @@ export async function findQuote(
             jsonb_build_object('id', pickup_point_id, 'cityId', city_id, 'city', city, 'address', address) AS "pickupPoint"
        FROM auctions.delivery_quotes
       WHERE buyer_id = $1 AND lot_id = $2
-        AND (($3::uuid IS NULL AND locked_at IS NOT NULL) OR id = $3)`,
-    [buyerId, lotId, id],
+        AND (($3::uuid IS NULL AND locked_at IS NOT NULL) OR id = $3)
+        AND ($4::text = 'read' OR locked_at IS NOT NULL
+             OR (created_at <= statement_timestamp() AND statement_timestamp() < expires_at))`,
+    [buyerId, lotId, id, purpose],
   )
 
   return rows[0]
+}
+
+export async function lockBidPickupPoint(
+  client: PoolClient,
+  point: QuoteRow['pickupPoint'],
+) {
+  const { rows } = await client.query<{ isAvailable: boolean | null }>(
+    'SELECT auctions.lock_bid_pickup_point($1, $2) AS "isAvailable"',
+    [point.id, point.cityId],
+  )
+
+  return rows[0]?.isAvailable === true
 }
 
 export async function markLocked(

@@ -4,6 +4,10 @@
   "type": "module",
   "exports": {
     ".": "./src/types.ts",
+    "./validation": {
+      "types": "./src/validation.ts",
+      "default": "./dist/validation.js"
+    },
     "./auction-statuses": {
       "types": "./src/auction-statuses.ts",
       "default": "./dist/auction-statuses.js"
