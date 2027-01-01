@@ -86,14 +86,26 @@ export const scheduled: LotLiveState = {
   outcome: null,
 }
 
-export const active: LotLiveState = {
+export const opened: LotLiveState = {
   ...scheduled,
-  lotVersion: 5,
+  lotVersion: scheduled.lotVersion + 1,
   status: 'open',
-  currentPriceMinor: 420_000,
-  nextBidMinor: 440_000,
+  nextBidMinor: consoleLot.startPriceMinor,
   endsAt: '2026-12-27T16:04:30.000Z',
   hardEndsAt: '2026-12-27T16:08:00.000Z',
+}
+
+const bidStepMinor = 20_000
+const acceptedBidCount = 7
+// Первая ставка равна стартовой цене. Каждая принятая ставка повышает версию.
+const currentPriceMinor =
+  consoleLot.startPriceMinor + (acceptedBidCount - 1) * bidStepMinor
+
+export const active: LotLiveState = {
+  ...opened,
+  lotVersion: opened.lotVersion + acceptedBidCount,
+  currentPriceMinor,
+  nextBidMinor: currentPriceMinor + bidStepMinor,
 }
 
 const finalized = {
@@ -104,15 +116,15 @@ const finalized = {
 
 export const sold: LotLiveState = {
   ...scheduled,
-  lotVersion: 6,
+  lotVersion: active.lotVersion + 1,
   status: 'sold',
-  currentPriceMinor: 420_000,
-  outcome: { ...finalized, status: 'sold', finalPriceMinor: 420_000 },
+  currentPriceMinor,
+  outcome: { ...finalized, status: 'sold', finalPriceMinor: currentPriceMinor },
 }
 
 export const unsold: LotLiveState = {
   ...scheduled,
-  lotVersion: 3,
+  lotVersion: opened.lotVersion + 1,
   status: 'unsold',
   outcome: { ...finalized, status: 'unsold' },
 }
@@ -127,7 +139,7 @@ export const withdrawal = {
 
 export const withdrawn: LotLiveState = {
   ...scheduled,
-  lotVersion: 2,
+  lotVersion: scheduled.lotVersion + 1,
   status: 'cancelled',
   outcome: withdrawal,
 }
@@ -146,7 +158,7 @@ export const lot: Lot = {
     name: 'Игровые приставки',
     parentId: null,
   },
-  bidStepMinor: 20_000,
+  bidStepMinor,
   photoUrls: [photos.console, photos.display, photos.cartridge],
   live: scheduled,
 }

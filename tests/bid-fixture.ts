@@ -25,7 +25,7 @@ export async function publishedLot() {
   }
 }
 
-// До RT-004 только тестовый владелец БД открывает опубликованный лот.
+// Тесты ставок задают точные границы вручную. Планировщик проверяется отдельно.
 export function openLot(lotId: string, remainingSeconds = 90) {
   runFixtureSql(
     `BEGIN;

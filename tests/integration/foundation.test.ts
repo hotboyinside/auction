@@ -12,8 +12,14 @@ import {
   submitBid,
 } from '../bid-fixture.js'
 import { read } from '../catalog-fixture.js'
+import { endNow, startNow } from '../settlement-fixture.js'
 import { isStorageEnabled } from '../storage-fixture.js'
-import { advanceFixture, auctionPath, origin } from '../fixture.js'
+import {
+  advanceFixture,
+  auctionPath,
+  origin,
+  runFixtureSql,
+} from '../fixture.js'
 
 type Snapshot = components['schemas']['AuctionSnapshot']
 
@@ -265,6 +271,76 @@ test(
         quote.pickupPoint.address,
       ]) {
         assert.ok(!JSON.stringify([snapshot, update, lot]).includes(secret))
+      }
+    } finally {
+      await frames.return()
+    }
+  },
+)
+
+test(
+  'SSE observes automatic opening and unsold closing, including a fresh connection after completion',
+  { skip: !isStorageEnabled, timeout: 60_000 },
+  async () => {
+    const { path, auctionId, lotId, lotPath, startPrice } = await publishedLot()
+    const { session, quote } = await bidder(lotPath)
+    const early = await bidResponse(
+      await submitBid(bidPath(lotPath), session, {
+        amountMinor: startPrice,
+        deliveryQuoteId: quote.id,
+      }),
+    )
+
+    assert.equal(early.decision.outcome, 'rejected')
+    assert.equal(early.decision.reason, 'LOT_NOT_OPEN')
+
+    const frames = stream(AbortSignal.timeout(8_000), false, path)
+
+    try {
+      const initial = (await frames.next()).value
+      assert.ok(initial)
+      assert.equal(initial.status, 'scheduled')
+      assert.equal(initial.activeLot, null)
+      startNow(auctionId)
+      const live = (await frames.next()).value
+      assert.ok(live)
+      assert.equal(live.status, 'live')
+      assert.equal(live.auctionVersion, initial.auctionVersion + 1)
+      assert.equal(live.activeLot?.lotId, lotId)
+      assert.equal(live.activeLot?.nextBidMinor, startPrice)
+      assert.ok(live.activeLot?.hardEndsAt && live.activeLot.endsAt)
+      assert.equal(
+        Date.parse(live.activeLot.hardEndsAt) -
+          Date.parse(live.activeLot.endsAt),
+        210_000,
+      )
+
+      endNow(lotId)
+      const closed = (await frames.next()).value
+      assert.ok(closed)
+      assert.equal(closed.status, 'completed')
+      assert.equal(closed.auctionVersion, live.auctionVersion + 1)
+      assert.equal(closed.activeLot, null)
+      assert.equal(closed.lastSettledLot?.lotId, lotId)
+      assert.equal(closed.lastSettledLot?.outcome?.status, 'unsold')
+      assert.equal(closed.lastSettledLot.outcome.finalPriceMinor, null)
+      assert.equal(
+        runFixtureSql(
+          `SELECT o.status, m.id IS NULL FROM auctions.lot_outcomes o
+           LEFT JOIN auctions.message_outbox m ON m.id = o.id WHERE o.lot_id = :'id';`,
+          'id',
+          lotId,
+        ),
+        'unsold|t',
+      )
+      const reconnected = stream(AbortSignal.timeout(5_000), false, path)
+
+      try {
+        const current = (await reconnected.next()).value
+        assert.equal(current?.auctionVersion, closed.auctionVersion)
+        assert.deepEqual(current?.lastSettledLot, closed.lastSettledLot)
+      } finally {
+        await reconnected.return()
       }
     } finally {
       await frames.return()

@@ -1,0 +1,70 @@
+@use '../../../styles/functions' as *;
+
+.lot.lot {
+  container-type: inline-size;
+  gap: var(--space-5);
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'photo status'
+    'photo title'
+    'photo step';
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption);
+
+  .photo {
+    grid-area: photo;
+    width: clamp(var(--space-16), 19cqi, to-rem(96px));
+    border-radius: var(--radius-photo);
+  }
+
+  h2 {
+    grid-area: title;
+    margin: 0;
+    font-size: var(--font-heading);
+    line-height: var(--leading-heading);
+    color: var(--color-text-primary);
+    letter-spacing: var(--tracking-display);
+  }
+
+  @container (width < #{to-rem(360px)}) {
+    grid-template-areas:
+      'photo status'
+      'photo step'
+      'title title';
+
+    h2 {
+      margin-top: var(--space-2);
+      font-size: var(--font-subheading);
+      text-wrap: pretty;
+    }
+  }
+
+  @container (width < #{to-rem(205px)}) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'photo' 'status' 'title' 'step';
+  }
+}
+
+.step {
+  grid-area: step;
+}
+
+.status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.demo {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}

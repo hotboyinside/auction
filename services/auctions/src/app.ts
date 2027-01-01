@@ -18,6 +18,7 @@ import { uploadsRoutes } from './routes/uploads.routes.js'
 import { listingsRoutes } from './routes/listings.routes.js'
 import { createUploadsStorage } from './modules/uploads/uploads.storage.js'
 import { photoPublisher } from './plugins/photo-publisher.js'
+import { settlement } from './plugins/settlement.js'
 
 type AuctionsAppOptions = HttpAppOptions &
   Partial<
@@ -75,6 +76,7 @@ export function buildApp({
     app.register(sessionRoutes, emailChallenge)
     app.register(auctionsRoutes, emailChallenge)
     app.register(bidsRoutes, emailChallenge)
+    app.register(settlement)
     app.register(sellerRoutes, emailChallenge)
 
     app.register(async (scope) => {

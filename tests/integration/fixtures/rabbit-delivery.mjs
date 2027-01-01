@@ -42,7 +42,14 @@ const queue = 'auction.orders'
 const consumer = table
 const outbox = createOutbox(auctions, 'auctions')
 const publish = createRabbitPublisher(publishChannel)
-const publishOrder = (send) => outbox.publishNext(send, rabbitExchanges.orders)
+// В той же базе планировщик сохраняет реальные победы других тестов.
+// Выбираем только свои строки, в RabbitMQ проверяем штатный маршрут.
+const testExchange = rabbitExchanges.orders + '.' + table
+const publishOrder = (send) =>
+  outbox.publishNext(
+    (message) => send({ ...message, exchange: rabbitExchanges.orders }),
+    testExchange,
+  )
 const delayedEvent = event()
 const createdTable = 'deals.' + table
 let shouldFail = true
@@ -72,7 +79,7 @@ function event(type = rabbitEventTypes.lotWon) {
 
 function enqueue(envelope) {
   return withTransaction(auctions, (client) =>
-    outbox.enqueue(client, { exchange: rabbitExchanges.orders, envelope }),
+    outbox.enqueue(client, { exchange: testExchange, envelope }),
   )
 }
 
@@ -119,7 +126,7 @@ try {
   await assert.rejects(
     withTransaction(auctions, async (client) => {
       await outbox.enqueue(client, {
-        exchange: rabbitExchanges.orders,
+        exchange: testExchange,
         envelope: rolledBack,
       })
       throw new Error('test rollback')

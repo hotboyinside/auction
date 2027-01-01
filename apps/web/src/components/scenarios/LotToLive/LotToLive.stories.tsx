@@ -205,9 +205,7 @@ function LotToLive({
               восстановления связи.
             </Alert>
           )}
-          {isConnected && hasEnded && (
-            <Alert>Время истекло. Подтверждаем итог торгов.</Alert>
-          )}
+          {isConnected && hasEnded && <Alert>Ожидаем итог</Alert>}
           {canBid ? (
             <BidAction onConfirm={onConfirm} />
           ) : (
@@ -251,9 +249,7 @@ export const AwaitingResult: Story = {
   args: { remainingSeconds: 0 },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('timer')).toHaveTextContent('00:00')
-    await waitFor(() =>
-      expect(canvas.getByText(/Подтверждаем итог/)).toBeVisible(),
-    )
+    await waitFor(() => expect(canvas.getByText(/Ожидаем итог/)).toBeVisible())
     await expect(canvas.getByRole('button')).toBeDisabled()
     await expect(args.onConfirm).not.toHaveBeenCalled()
   },

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import test from 'node:test'
+import {
+  rabbitEventTypes,
+  rabbitExchanges,
+  readEventEnvelope,
+} from '../../packages/event-contracts/src/index.js'
+import {
+  runSettlement,
+  SettlementError,
+} from '../../services/auctions/src/modules/live/settlement/settlement.service.js'
+import { victoryMessage } from '../../services/auctions/src/outbox/victory.js'
+
+const finalizedAt = new Date('2026-12-10T16:01:30.123Z')
+const sale = {
+  auctionId: randomUUID(),
+  lotId: randomUUID(),
+  outcomeId: randomUUID(),
+  buyerId: randomUUID(),
+  sellerId: randomUUID(),
+  sellerAccountId: randomUUID(),
+  title: 'Радиоприёмник',
+  contents: 'Приёмник и паспорт',
+  lotPriceMinor: 300_000,
+}
+
+const quote = {
+  id: randomUUID(),
+  pickupPoint: {
+    id: randomUUID(),
+    cityId: randomUUID(),
+    city: 'Иваново',
+    address: 'Почтовая улица, 9',
+  },
+  priceMinor: 35_000,
+}
+
+test('a victory uses the immutable outcome identity, time and locked delivery', () => {
+  const message = victoryMessage({ ...sale, finalizedAt, quote })
+  assert.equal(message.exchange, rabbitExchanges.orders)
+  assert.deepEqual(readEventEnvelope(message.envelope), {
+    id: sale.outcomeId,
+    type: rabbitEventTypes.lotWon,
+    version: 1,
+    occurredAt: finalizedAt.toISOString(),
+    payload: {
+      ...sale,
+      currency: 'RUB',
+      finalizedAt: finalizedAt.toISOString(),
+      deliveryQuoteId: quote.id,
+      deliveryPoint: quote.pickupPoint,
+      deliveryMinor: quote.priceMinor,
+      totalMinor: 335_000,
+    },
+  })
+})
+
+test('a victory never queues a rounded order total', () => {
+  const lotPriceMinor = Number.MAX_SAFE_INTEGER - quote.priceMinor
+  const message = victoryMessage({ ...sale, lotPriceMinor, finalizedAt, quote })
+  assert.equal(message.envelope.payload.totalMinor, Number.MAX_SAFE_INTEGER)
+  assert.throws(
+    () =>
+      victoryMessage({
+        ...sale,
+        lotPriceMinor: lotPriceMinor + 1,
+        finalizedAt,
+        quote,
+      }),
+    /Invalid order total/,
+  )
+})
+
+test('a failed retry keeps the original settlement failure and job identity', async () => {
+  const { auctionId, lotId } = sale
+  const cause = new Error('Failed to read the active lot')
+  const deferError = new Error('Failed to postpone the job')
+  const steps: string[] = []
+  const client = {
+    async query(sql: string) {
+      if (sql.startsWith('BEGIN') || sql === 'ROLLBACK') {
+        steps.push(sql.startsWith('BEGIN') ? 'BEGIN' : 'ROLLBACK')
+
+        return
+      }
+
+      if (sql.includes('SKIP LOCKED')) {
+        return { rows: [{ id: auctionId }] }
+      }
+
+      if (sql.includes('FROM auctions.settlement_jobs')) {
+        return { rows: [{ auctionId, lotId, status: 'live' }] }
+      }
+
+      assert.match(sql, /FROM auctions.lots/)
+      throw cause
+    },
+    release() {
+      steps.push('release')
+    },
+  }
+
+  const pool = {
+    connect: async () => client,
+    async query(sql: string, values: unknown[]) {
+      assert.match(sql, /UPDATE auctions.settlement_jobs/)
+      assert.deepEqual(values.slice(0, 2), [auctionId, lotId])
+      steps.push('defer')
+      throw deferError
+    },
+  } as unknown as Parameters<typeof runSettlement>[0]
+
+  await assert.rejects(runSettlement(pool), (error) => {
+    assert.ok(error instanceof SettlementError)
+    assert.equal(error.auctionId, auctionId)
+    assert.equal(error.lotId, lotId)
+    assert.equal(error.cause, cause)
+    assert.equal(error.deferError, deferError)
+
+    return true
+  })
+  assert.deepEqual(steps, ['BEGIN', 'ROLLBACK', 'release', 'defer'])
+})

@@ -126,6 +126,24 @@ export function whileAuctionIsLocked<T>(
   return withLock('auction_events', auctionId, 0, run)
 }
 
+export function withdrawDuringStart(
+  auctionId: string,
+  withdraw: () => Promise<Response>,
+  schedule: string,
+) {
+  return withLock('auction_events', auctionId, 1, withdraw, (execute) => {
+    execute(schedule)
+  })
+}
+
+export function duringLotLockWait(
+  lotId: string,
+  start: () => void,
+  whileWaiting: () => void,
+) {
+  return withLock('lots', lotId, 1, async () => start(), whileWaiting)
+}
+
 // Второй запрос может ждать первый, который уже ждёт блокировку теста.
 // Считаем разные процессы во всей цепочке ожидания именно этой транзакции.
 const countWaiters = `
@@ -182,6 +200,7 @@ async function withLock<T>(
   resource:
     | 'accounts'
     | 'listings'
+    | 'lots'
     | 'auction_events'
     | 'delivery_selection'
     | 'pickup_points',
@@ -191,10 +210,14 @@ async function withLock<T>(
   applyChange?: (execute: (sql: string) => void) => void,
 ) {
   const script = resource === 'pickup_points' ? ownerPsql : appPsql
-  const lock = spawn('docker', [...script, '-v', 'owner=' + rowId], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    timeout: 8_000,
-  })
+  const lock = spawn(
+    'docker',
+    [...script, '-v', 'owner=' + rowId, '-v', 'id=' + rowId],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      timeout: 8_000,
+    },
+  )
 
   const exited = once(lock, 'exit')
   const lines = createInterface({ input: lock.stdout })

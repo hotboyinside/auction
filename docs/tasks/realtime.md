@@ -204,8 +204,7 @@ WEB-002 и RT-002 могут начаться после merge снимка. RT-
 
 ### Проверка
 
-- `pnpm test:integration settle-races`
-- `pnpm test:integration auction-queue`
+Запусти `pnpm test:integration` в одноразовом Compose. [Очередь и гонки](../../tests/integration/settlement.test.ts) проверяют продление, два обработчика, снятие при старте и единственное событие победы. [Публичный поток](../../tests/integration/foundation.test.ts) проверяет старт, закрытие без ставок и переподключение. [Проверка вручную](../runbooks/local.md#settlement).
 
 <a id="rt-004-параллельность"></a>
 

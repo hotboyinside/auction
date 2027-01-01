@@ -21,6 +21,7 @@ import {
   whileAuctionIsLocked,
   whilePickupPointIsLocked,
 } from '../seller-fixture.js'
+import { endNow, waitForAuction } from '../settlement-fixture.js'
 import { isStorageEnabled } from '../storage-fixture.js'
 
 type Schemas = components['schemas']
@@ -312,15 +313,8 @@ test(
       )
     })
 
-    // Подставляем уже зафиксированный итог. Само закрытие реализуется в RT-004.
-    runFixtureSql(
-      `BEGIN;
-    UPDATE auctions.auction_events SET status = 'completed', public_version = public_version + 1 WHERE id = :'id';
-    UPDATE auctions.lots SET status = 'sold', version = version + 1, finalized_at = clock_timestamp() WHERE auction_id = :'id';
-    COMMIT;`,
-      'id',
-      auctionId,
-    )
+    endNow(lotId)
+    await waitForAuction(path, 'completed')
 
     for (const [author, original] of [
       [leader, accepted],
@@ -467,14 +461,19 @@ test(
   'waiting for the pickup choice crosses both deadlines before the bid is decided',
   withStorage,
   async () => {
-    const { lotId, lotPath, startPrice } = await publishedLot()
+    const { lotId, lotPath, startPrice, path } = await publishedLot()
     const { session, quote } = await bidder(lotPath)
     openLot(lotId)
     runFixtureSql(
       `WITH deadline AS (
-    UPDATE auctions.lots SET ends_at = clock_timestamp() + interval '1300 milliseconds'
-    WHERE id = (SELECT lot_id FROM auctions.delivery_quotes WHERE id = :'id') RETURNING ends_at
-  ) UPDATE auctions.delivery_quotes SET expires_at = deadline.ends_at FROM deadline WHERE id = :'id';`,
+         UPDATE auctions.lots SET ends_at = clock_timestamp() + interval '1300 milliseconds'
+         WHERE id = (SELECT lot_id FROM auctions.delivery_quotes WHERE id = :'id')
+         RETURNING id, auction_id, ends_at
+       ), scheduled AS (
+         UPDATE auctions.settlement_jobs j SET lot_id = d.id, due_at = d.ends_at
+         FROM deadline d WHERE j.auction_id = d.auction_id
+       )
+       UPDATE auctions.delivery_quotes q SET expires_at = deadline.ends_at FROM deadline WHERE q.id = :'id';`,
       'id',
       quote.id,
     )
@@ -495,6 +494,8 @@ test(
     )
     assert.equal(current.currentPriceMinor, null)
     assert.equal(current.outcome, null)
+    const closed = await waitForAuction(path, 'completed')
+    assert.equal(closed.lastSettledLot?.outcome?.status, 'unsold')
   },
 )
 

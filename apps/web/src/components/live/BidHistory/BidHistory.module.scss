@@ -1,0 +1,46 @@
+.history {
+  h2,
+  p,
+  ol {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: var(--font-subheading);
+    letter-spacing: var(--tracking-metric);
+  }
+
+  ol {
+    list-style: none;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--color-border-default);
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    p {
+      flex-basis: 100%;
+      font-size: var(--font-caption);
+    }
+  }
+
+  time {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+    font-size: var(--font-caption);
+    margin-right: auto;
+  }
+
+  p {
+    color: var(--color-text-secondary);
+  }
+}
