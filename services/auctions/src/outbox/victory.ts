@@ -1,4 +1,8 @@
-import { rabbitEventTypes, rabbitExchanges } from '@auction/event-contracts'
+import {
+  rabbitEventTypes,
+  rabbitExchanges,
+  type LotWonEvent,
+} from '@auction/event-contracts'
 import type { QuoteRow } from '../modules/delivery/delivery.repository.js'
 
 type Victory = {
@@ -28,7 +32,7 @@ export function victoryMessage({ quote, finalizedAt, ...sale }: Victory) {
     exchange: rabbitExchanges.orders,
     envelope: {
       id: sale.outcomeId,
-      version: 1 as const,
+      version: 1,
       type: rabbitEventTypes.lotWon,
       occurredAt,
       payload: {
@@ -40,6 +44,6 @@ export function victoryMessage({ quote, finalizedAt, ...sale }: Victory) {
         deliveryMinor: quote.priceMinor,
         totalMinor,
       },
-    },
+    } satisfies LotWonEvent,
   }
 }

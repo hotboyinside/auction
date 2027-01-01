@@ -4,7 +4,7 @@ import test from 'node:test'
 import {
   rabbitEventTypes,
   rabbitExchanges,
-  readEventEnvelope,
+  readLotWonEvent,
 } from '../../packages/event-contracts/src/index.js'
 import {
   runSettlement,
@@ -39,7 +39,7 @@ const quote = {
 test('a victory uses the immutable outcome identity, time and locked delivery', () => {
   const message = victoryMessage({ ...sale, finalizedAt, quote })
   assert.equal(message.exchange, rabbitExchanges.orders)
-  assert.deepEqual(readEventEnvelope(message.envelope), {
+  assert.deepEqual(readLotWonEvent(message.envelope), {
     id: sale.outcomeId,
     type: rabbitEventTypes.lotWon,
     version: 1,
@@ -54,6 +54,36 @@ test('a victory uses the immutable outcome identity, time and locked delivery', 
       totalMinor: 335_000,
     },
   })
+})
+
+test('the order consumer rejects inconsistent victories before recording them', () => {
+  const { envelope } = victoryMessage({ ...sale, finalizedAt, quote })
+  const { payload } = envelope
+  assert.equal(readLotWonEvent({ ...envelope, type: 'otp.send' }), undefined)
+  assert.equal(readLotWonEvent({ ...envelope, version: 2 }), undefined)
+
+  for (const change of [
+    { outcomeId: randomUUID() },
+    { finalizedAt: new Date(0).toISOString() },
+    { lotId: 'invalid' },
+    { sellerAccountId: sale.buyerId },
+    { currency: 'USD' },
+    { deliveryMinor: -1, totalMinor: sale.lotPriceMinor - 1 },
+    { totalMinor: sale.lotPriceMinor },
+    {
+      lotPriceMinor: Number.MAX_SAFE_INTEGER,
+      totalMinor: Number.MAX_SAFE_INTEGER + quote.priceMinor,
+    },
+    { title: '' },
+    { contents: 'x'.repeat(1501) },
+    { deliveryPoint: { ...quote.pickupPoint, cityId: '' } },
+    { deliveryPoint: { ...quote.pickupPoint, phone: 'private' } },
+  ]) {
+    assert.equal(
+      readLotWonEvent({ ...envelope, payload: { ...payload, ...change } }),
+      undefined,
+    )
+  }
 })
 
 test('a victory never queues a rounded order total', () => {

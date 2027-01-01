@@ -1,0 +1,28 @@
+.delivery {
+  h2,
+  p {
+    margin: 0;
+  }
+  h2 {
+    font-size: var(--font-heading);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+  p {
+    color: var(--color-text-secondary);
+  }
+}
+.tracking {
+  display: grid;
+  gap: var(--space-1);
+  border-block: 1px dashed var(--color-border-control);
+  padding-block: var(--space-3);
+  span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-caption);
+  }
+  strong {
+    font-variant-numeric: tabular-nums;
+    font-size: var(--font-subheading);
+  }
+}

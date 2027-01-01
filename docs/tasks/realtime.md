@@ -255,7 +255,7 @@ WEB-002 и RT-002 могут начаться после merge снимка. RT-
 
 ### Проверка
 
-- `AUCTION_TEST_RABBITMQ=1 pnpm exec node --import tsx --test tests/integration/rabbit-delivery.test.ts` на отдельном Compose-стенде с PostgreSQL и RabbitMQ
+- `pnpm test:integration` выполняет [проверку транспорта](../../tests/integration/transport/rabbit-delivery.test.ts) до запуска сценариев с обработчиком заказов
 
 <a id="rt-005-параллельность"></a>
 

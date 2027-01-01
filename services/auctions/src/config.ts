@@ -61,10 +61,11 @@ export function readConfig(env: Env = process.env) {
   const emailChallenge =
     origin && secret ? { origin: origin.origin, secret } : undefined
 
-  const brokerUrl = readUrl(env, 'AUCTIONS_RABBIT_URL', [
-    'amqp:',
-    'amqps:',
-  ])?.href
+  const brokerUrl = readUrl(
+    env,
+    'AUCTIONS_RABBIT_URL',
+    isProduction ? ['amqps:'] : ['amqp:', 'amqps:'],
+  )?.href
 
   const token = env.AUCTIONS_MAIL_WORKER_TOKEN
   const isMailRequired = isProduction && emailChallenge !== undefined
@@ -78,7 +79,8 @@ export function readConfig(env: Env = process.env) {
     )
   }
 
-  const mail = brokerUrl && token ? { brokerUrl, token } : undefined
+  const messaging =
+    brokerUrl && token ? { brokerUrl, mailWorkerToken: token } : undefined
 
   const dealsToken = readServiceToken(env, 'AUCTIONS_DEALS_AUTH_TOKEN')
   const localEditorSecret = env.AUCTIONS_LOCAL_IDP_SECRET
@@ -173,7 +175,7 @@ export function readConfig(env: Env = process.env) {
     catalogCursorSecret,
     fixtureEnabled,
     emailChallenge,
-    mail,
+    messaging,
     identity,
     uploadsStorage,
   }

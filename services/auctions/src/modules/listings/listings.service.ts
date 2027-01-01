@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import { HttpProblem } from '@auction/http'
+import { createPagination, HttpProblem } from '@auction/http'
 import type { createIdempotentCommands } from '@auction/postgres'
 import type { PoolClient } from 'pg'
 import { defaultPageSize } from '../../constants/pagination.js'
-import { createPagination } from '../../utils/pagination.js'
 import { createCommandRunner, type WriteContext } from '../../utils/commands.js'
 import {
   validation,

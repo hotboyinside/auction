@@ -43,5 +43,34 @@ export function readConfig(env: Env = process.env) {
   const identity: AuctionsIdentity | undefined =
     origin && token ? { origin, token } : undefined
 
-  return { host, port, databaseUrl, identity }
+  const brokerUrl = readUrl(
+    env,
+    'DEALS_RABBIT_URL',
+    isProduction ? ['amqps:'] : ['amqp:', 'amqps:'],
+  )?.href
+
+  const lookupToken = readServiceToken(env, 'DEALS_ORDER_LOOKUP_TOKEN')
+  const cursorSecret = readServiceToken(env, 'DEALS_CURSOR_SECRET')
+
+  if (
+    (isProduction || brokerUrl || lookupToken || cursorSecret) &&
+    (!databaseUrl || !identity || !brokerUrl || !lookupToken || !cursorSecret)
+  ) {
+    throw new Error(
+      'Orders require the database, auctions identity, DEALS_RABBIT_URL, DEALS_ORDER_LOOKUP_TOKEN and DEALS_CURSOR_SECRET',
+    )
+  }
+
+  const orders =
+    brokerUrl && lookupToken && cursorSecret
+      ? { brokerUrl, lookupToken, cursorSecret }
+      : undefined
+
+  if (orders && new Set([token, lookupToken, cursorSecret]).size !== 3) {
+    throw new Error(
+      'Deals service credentials and cursor secret must be distinct',
+    )
+  }
+
+  return { host, port, databaseUrl, identity, orders }
 }

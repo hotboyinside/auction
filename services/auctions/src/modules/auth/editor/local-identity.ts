@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { equalCredentials, hmac } from '@auction/http'
 import { localIdentityTiming } from '../../../constants/timing.js'
-import { equalCredentials, hmac } from '../utils/credentials.js'
 
 export type LocalEditorAssertion = {
   id: string

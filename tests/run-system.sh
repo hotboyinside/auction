@@ -57,6 +57,10 @@ NGINX
 docker compose -p "$project" up --build -d --wait
 export NODE_EXTRA_CA_CERTS="$tls_dir/cert.pem"
 if [ "$suite" != e2e ]; then
+  # Проверка транспорта сама читает auction.orders на чистом стенде.
+  docker compose -p "$project" stop deals
+  AUCTION_TEST_RABBITMQ=1 node --import tsx --test tests/integration/transport/rabbit-delivery.test.ts
+  docker compose -p "$project" start --wait deals
   AUCTION_TEST_ORIGIN="$AUCTION_TEST_TLS_ORIGIN" AUCTION_TEST_RABBITMQ=1 AUCTION_TEST_MAIL=1 AUCTION_TEST_STORAGE=1 \
     node --import tsx --test 'tests/integration/*.test.ts'
 fi

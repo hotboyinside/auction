@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { rabbitEventTypes, rabbitExchanges } from '@auction/event-contracts'
-import { HttpProblem } from '@auction/http'
+import { createPagination, HttpProblem } from '@auction/http'
 import type { createOutbox } from '@auction/messaging'
 import type { createIdempotentCommands } from '@auction/postgres'
 import type { PoolClient } from 'pg'
@@ -19,7 +19,6 @@ import {
   cleanText,
   validateListingAmounts,
 } from '../../utils/input.js'
-import { createPagination } from '../../utils/pagination.js'
 import type {
   AuctionCursor,
   createAuctionsRepository,

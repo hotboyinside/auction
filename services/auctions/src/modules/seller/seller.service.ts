@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import { HttpProblem } from '@auction/http'
+import { equalCredentials, hmac, HttpProblem } from '@auction/http'
 import type {
   CommandOutcome,
   createIdempotentCommands,
 } from '@auction/postgres'
 import { defaultPageSize } from '../../constants/pagination.js'
 import type { WriteContext } from '../../utils/commands.js'
-import { equalCredentials, hmac } from '../auth/utils/credentials.js'
 import type {
   ReviewInput,
   SellerCursor,

@@ -62,6 +62,13 @@ function isJsonValue(value: unknown): boolean {
   )
 }
 
+function isId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
+  )
+}
+
 export function readEventEnvelope(value: unknown): EventEnvelope | undefined {
   if (!value || typeof value !== 'object') {
     return
@@ -73,8 +80,7 @@ export function readEventEnvelope(value: unknown): EventEnvelope | undefined {
   >
 
   if (
-    typeof id !== 'string' ||
-    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+    !isId(id) ||
     typeof type !== 'string' ||
     !/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/.test(type) ||
     type.length > 255 ||
@@ -96,4 +102,78 @@ export function readEventEnvelope(value: unknown): EventEnvelope | undefined {
     occurredAt,
     payload,
   }
+}
+
+export type LotWonEvent = EventEnvelope & {
+  type: typeof rabbitEventTypes.lotWon
+  payload: {
+    outcomeId: string
+    finalizedAt: string
+    auctionId: string
+    lotId: string
+    title: string
+    contents: string
+    buyerId: string
+    sellerId: string
+    sellerAccountId: string
+    lotPriceMinor: number
+    currency: 'RUB'
+    deliveryQuoteId: string
+    deliveryPoint: { id: string; cityId: string; city: string; address: string }
+    deliveryMinor: number
+    totalMinor: number
+  }
+}
+
+function isText(value: unknown, limit: number) {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    Array.from(value).length <= limit
+  )
+}
+
+function isMinor(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+export function readLotWonEvent(value: unknown): LotWonEvent | undefined {
+  const event = readEventEnvelope(value)
+
+  if (!event || event.type !== rabbitEventTypes.lotWon) {
+    return
+  }
+
+  const sale = event.payload
+  const point = sale.deliveryPoint
+
+  if (
+    sale.outcomeId !== event.id ||
+    sale.finalizedAt !== event.occurredAt ||
+    !isId(sale.auctionId) ||
+    !isId(sale.lotId) ||
+    !isId(sale.buyerId) ||
+    !isId(sale.sellerId) ||
+    !isId(sale.sellerAccountId) ||
+    sale.buyerId === sale.sellerAccountId ||
+    !isText(sale.title, 140) ||
+    !isText(sale.contents, 1500) ||
+    !isId(sale.deliveryQuoteId) ||
+    !isJsonRecord(point) ||
+    Object.keys(point).length !== 4 ||
+    !isId(point.id) ||
+    !isId(point.cityId) ||
+    !isText(point.city, 100) ||
+    !isText(point.address, 300) ||
+    sale.currency !== 'RUB' ||
+    !isMinor(sale.lotPriceMinor) ||
+    sale.lotPriceMinor === 0 ||
+    !isMinor(sale.deliveryMinor) ||
+    !isMinor(sale.totalMinor) ||
+    sale.totalMinor !== sale.lotPriceMinor + sale.deliveryMinor
+  ) {
+    return
+  }
+
+  return event as LotWonEvent
 }

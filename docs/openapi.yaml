@@ -1091,7 +1091,7 @@ paths:
         Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля,
         при первом создании отсутствует. Изменение имени или телефона снимает допуск до повторного одобрения.
         Смена только города по умолчанию сохраняет допуск одобренного продавца и обновляет версию профиля.
-        Условия доставки в существующих заявках остаются прежними.
+        Условия доставки в существующих заявках остаются прежними. Повторная проверка не закрывает чтение своих продаж.
 
 
         Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней
@@ -1731,7 +1731,9 @@ paths:
       operationId: listOwnOrders
       description: >-
         Авторизованный покупатель или продавец. Фильтр perspective выбирает роль в заказе. Пустая страница при
-        отсутствии заказов.
+        отсутствии заказов. Сортировка по finalizedAt по убыванию, при равном времени по id по убыванию.
+        Курсор привязан к пользователю и perspective. При повторной проверке профиля продавец сохраняет
+        доступ к своим продажам. Без допуска и без единой продажи список продаж возвращает 403.
 
 
         Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
@@ -1752,24 +1754,21 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderViewPage"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /orders/{orderId}:
     parameters:
       - name: orderId
@@ -1784,7 +1783,9 @@ paths:
       summary: Открыть заказ
       operationId: getOrder
       description: >-
-        Покупатель или продавец этого заказа, либо редактор. Форма ответа зависит от роли. Продавец получает
+        Покупатель или продавец этого заказа, либо редактор с MFA. Без perspective приоритет у покупателя
+        этого заказа, затем у его продавца, затем у редактора. Для чтения своей продажи достаточно
+        действующей сессии аккаунта продавца из заказа, в том числе при повторной проверке профиля. Продавец получает
         данные отправки только после подтверждения оплаты. Кабинет покупателя открывает связанные записи через
         GET /orders/{orderId}/related-records.
 
@@ -1808,7 +1809,7 @@ paths:
             Cache-Control:
               $ref: "#/components/headers/PrivateNoStore"
             ETag:
-              description: Сильная версия ресурса для If-Match.
+              description: Сильный ETag представления заказа. Зависит от роли, версии и доступности изменения контакта.
               schema:
                 type: string
                 example: '"v7"'
@@ -1912,12 +1913,17 @@ paths:
       operationId: setFulfillmentContact
       description: >-
         Только покупатель этого заказа. Данные нужны лишь для уже выбранного маршрута. ПВЗ и цена фиксированы
-        первой принятой ставкой. Если оформляется оплата или данные уже переданы к отправке, действие
-        определяется допустимым состоянием заказа.
+        первой принятой ставкой. Изменение доступно строго до payBy в состоянии awaiting_payment и unpaid,
+        если сервер вернул действие set_fulfillment_contact. Имя и переданный телефон сохраняются без
+        пробелов по краям. Строки только из пробелов, NUL и одиночные суррогаты дают 422.
+        Телефон можно опустить или передать null.
 
 
-        Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое
-        тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+        Повтор запроса. С тем же ключом и телом возвращается текущий заказ без повторной записи,
+        даже если его версия уже изменилась. Изменённое тело с тем же ключом — 409.
+        Новое изменение использует новый ключ и актуальный If-Match. Передавайте ETag из ответа покупателю
+        без изменений. При наступлении payBy этот ETag меняется даже при прежнем order.version.
+        Устаревший If-Match даёт 412, изменение с актуальным ETag после срока даёт 409.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/IfMatch"
@@ -1933,12 +1939,9 @@ paths:
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
             ETag:
-              description: Сильная версия ресурса для If-Match.
+              description: Сильный ETag представления заказа. Зависит от роли, версии и доступности изменения контакта.
               schema:
                 type: string
                 example: '"v7"'
@@ -1947,25 +1950,57 @@ paths:
               schema:
                 $ref: "#/components/schemas/BuyerOrder"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          description: >-
+            При STATE_CONFLICT сервер возвращает текущий ETag заказа.
+            При IDEMPOTENCY_KEY_REUSED заголовок отсутствует.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+            ETag:
+              description: Текущий ETag представления покупателя при конфликте состояния.
+              schema:
+                type: string
+              example: '"v2-locked"'
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          x-problem-codes:
+            - STATE_CONFLICT
+            - IDEMPOTENCY_KEY_REUSED
         "412":
-          $ref: "#/components/responses/PreconditionFailed"
+          description: Версия устарела. Перечитайте заказ перед новым изменением.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/PrivateNoStore"
+            ETag:
+              description: Текущий ETag представления покупателя.
+              required: true
+              schema:
+                type: string
+              example: '"v2-locked"'
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          x-problem-codes:
+            - RESOURCE_VERSION_CONFLICT
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /orders/{orderId}/payment-attempts:
     parameters:
       - name: orderId

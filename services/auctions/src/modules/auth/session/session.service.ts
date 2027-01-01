@@ -1,17 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto'
-import type { ActorRole, SessionActor } from '@auction/http'
+import {
+  equalCredentials,
+  hmac,
+  type ActorRole,
+  type SessionActor,
+} from '@auction/http'
 import type { PoolClient } from 'pg'
 import { otpAttemptLimits } from '../../../constants/auth-limits.js'
 import {
   millisecondsPerSecond,
   sessionTiming,
 } from '../../../constants/timing.js'
-import {
-  emailCodeDigest,
-  equalCredentials,
-  hmac,
-  readCookie,
-} from '../utils/credentials.js'
+import { emailCodeDigest, readCookie } from '../utils/credentials.js'
 import type {
   Session,
   SessionRepository,

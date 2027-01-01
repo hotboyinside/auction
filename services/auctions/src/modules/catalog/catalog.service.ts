@@ -1,5 +1,5 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import { HttpProblem } from '@auction/http'
+import { createPagination, HttpProblem } from '@auction/http'
 import {
   withdrawalReasonCodes,
   withdrawalReasons,
@@ -7,7 +7,6 @@ import {
 import { auctionStatuses } from '@auction/api-client/auction-statuses'
 import { toLotState } from '../live/snapshot/lot-state.js'
 import { defaultPageSize } from '../../constants/pagination.js'
-import { createPagination } from '../../utils/pagination.js'
 import type {
   AuctionCursor,
   createCatalogRepository,

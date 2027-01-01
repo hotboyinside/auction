@@ -1,11 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { hmac } from '@auction/http'
 import { createOtpCipher } from './otp-cipher.js'
 import {
   emailChallengeTiming,
   millisecondsPerSecond,
 } from '../../../constants/timing.js'
 
-import { emailCodeDigest, hmac } from '../utils/credentials.js'
+import { emailCodeDigest } from '../utils/credentials.js'
 import {
   createGuestContext,
   guestContextNeedsRefresh,

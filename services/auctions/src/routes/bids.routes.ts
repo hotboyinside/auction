@@ -1,3 +1,4 @@
+import { isPostgresUnavailable } from '@auction/postgres'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem, type JsonSchemaToTsProvider } from '@auction/http'
 import type { FastifyPluginAsync } from 'fastify'
@@ -13,7 +14,6 @@ import {
 import { createBidsService } from '../modules/live/bids/bids.service.js'
 import { getPostgresPool } from '../plugins/postgres.js'
 import { registerMonetaryJsonParser } from '../utils/monetary-json.js'
-import { isPostgresUnavailable } from '../utils/postgres-errors.js'
 
 export const bidsRoutes: FastifyPluginAsync<{
   origin: string

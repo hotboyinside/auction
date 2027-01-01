@@ -1,9 +1,10 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { hmac } from '@auction/http'
 import {
   emailChallengeTiming,
   millisecondsPerSecond,
 } from '../../constants/timing.js'
-import { hmac, readCookie } from './utils/credentials.js'
+import { readCookie } from './utils/credentials.js'
 
 const guestCookieName = 'auction-guest'
 const guestTokenPattern = /^([a-f0-9-]{36})\.(\d{10})\.([A-Za-z0-9_-]{43})$/

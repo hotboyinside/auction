@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
-import { hmac } from '../utils/credentials.js'
+import { hmac } from '@auction/http'
 
 const nonceBytes = 12
 const tagBytes = 16

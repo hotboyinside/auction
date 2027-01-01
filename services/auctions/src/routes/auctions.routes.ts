@@ -1,7 +1,10 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem, type JsonSchemaToTsProvider } from '@auction/http'
 import { createOutbox } from '@auction/messaging'
-import { createIdempotentCommands } from '@auction/postgres'
+import {
+  createIdempotentCommands,
+  isPostgresUnavailable,
+} from '@auction/postgres'
 import type { FastifyPluginAsync } from 'fastify'
 import { createAuctionsController } from '../modules/auctions/auctions.controller.js'
 import { createAuctionsRepository } from '../modules/auctions/auctions.repository.js'
@@ -25,7 +28,6 @@ import {
 import { createSessionRepository } from '../modules/auth/session/session.repository.js'
 import { createSessionService } from '../modules/auth/session/session.service.js'
 import { getPostgresPool } from '../plugins/postgres.js'
-import { isPostgresUnavailable } from '../utils/postgres-errors.js'
 import { commandHeaders } from '../utils/resource-schemas.js'
 
 type AuctionOptions = { origin: string; secret: string }

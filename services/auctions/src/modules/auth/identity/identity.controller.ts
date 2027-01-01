@@ -1,5 +1,6 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import {
+  equalCredentials,
   HttpProblem,
   internalApiErrorCodes,
   requireSessionActor,
@@ -13,7 +14,6 @@ import {
 } from '../editor/local-identity.js'
 import type { SessionRepository } from '../session/session.repository.js'
 import { createSessionService } from '../session/session.service.js'
-import { equalCredentials } from '../utils/credentials.js'
 
 export type IdentityOptions = {
   origin: string

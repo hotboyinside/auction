@@ -20,7 +20,7 @@ export const otpDeliveryTiming = {
   retryDelayMs: 2 * millisecondsPerSecond,
 } as const
 
-export const mailRelayTiming = {
+export const outboxRelayTiming = {
   idlePollMs: 250,
 } as const
 

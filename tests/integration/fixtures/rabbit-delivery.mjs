@@ -48,7 +48,7 @@ const testExchange = rabbitExchanges.orders + '.' + table
 const publishOrder = (send) =>
   outbox.publishNext(
     (message) => send({ ...message, exchange: rabbitExchanges.orders }),
-    testExchange,
+    [testExchange],
   )
 const delayedEvent = event()
 const createdTable = 'deals.' + table

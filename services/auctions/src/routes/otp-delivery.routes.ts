@@ -1,8 +1,11 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import { HttpProblem, type JsonSchemaToTsProvider } from '@auction/http'
+import {
+  equalCredentials,
+  HttpProblem,
+  type JsonSchemaToTsProvider,
+} from '@auction/http'
 import type { FastifyPluginAsync } from 'fastify'
 import { createOtpDelivery } from '../modules/auth/email/otp-delivery.js'
-import { equalCredentials } from '../modules/auth/utils/credentials.js'
 import { getPostgresPool } from '../plugins/postgres.js'
 
 type Options = { secret: string; token: string }

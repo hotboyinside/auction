@@ -11,7 +11,7 @@ import { auctionsRoutes } from './routes/auctions.routes.js'
 import { auctionLiveRoutes } from './routes/auction-live.routes.js'
 import { sessionRoutes } from './routes/session.routes.js'
 import { otpDeliveryRoutes } from './routes/otp-delivery.routes.js'
-import { mailRelay } from './plugins/mail-relay.js'
+import { outboxRelay } from './plugins/outbox-relay.js'
 import { identityRoutes } from './routes/identity.routes.js'
 import { sellerRoutes } from './routes/seller.routes.js'
 import { uploadsRoutes } from './routes/uploads.routes.js'
@@ -28,7 +28,7 @@ type AuctionsAppOptions = HttpAppOptions &
       | 'catalogCursorSecret'
       | 'fixtureEnabled'
       | 'emailChallenge'
-      | 'mail'
+      | 'messaging'
       | 'identity'
       | 'uploadsStorage'
     >
@@ -39,7 +39,7 @@ export function buildApp({
   catalogCursorSecret,
   fixtureEnabled,
   emailChallenge,
-  mail,
+  messaging,
   identity,
   uploadsStorage,
   ...options
@@ -100,12 +100,12 @@ export function buildApp({
       app.register(identityRoutes, { ...emailChallenge, ...identity })
     }
 
-    if (mail) {
+    if (messaging) {
       app.register(otpDeliveryRoutes, {
         secret: emailChallenge.secret,
-        token: mail.token,
+        token: messaging.mailWorkerToken,
       })
-      app.register(mailRelay, { brokerUrl: mail.brokerUrl })
+      app.register(outboxRelay, { brokerUrl: messaging.brokerUrl })
     }
   }
 

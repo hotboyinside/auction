@@ -4,6 +4,8 @@ import { installProblemHandlers } from './problem.js'
 import { healthRoutes } from './health.routes.js'
 import type { HealthOptions } from './health.routes.js'
 
+export { createPagination } from './pagination.js'
+export { equalCredentials, hmac } from './credentials.js'
 export type { JsonSchemaToTsProvider } from '@fastify/type-provider-json-schema-to-ts'
 export { HttpProblem, internalApiErrorCodes } from './problem.js'
 export {

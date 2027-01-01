@@ -1,3 +1,4 @@
+import { isPostgresUnavailable } from '@auction/postgres'
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem, type JsonSchemaToTsProvider } from '@auction/http'
 import type { FastifyPluginAsync } from 'fastify'
@@ -15,7 +16,6 @@ import {
 } from '../modules/catalog/catalog.schemas.js'
 import { createCatalogService } from '../modules/catalog/catalog.service.js'
 import { getPostgresPool } from '../plugins/postgres.js'
-import { isPostgresUnavailable } from '../utils/postgres-errors.js'
 import { pageQuery } from '../utils/resource-schemas.js'
 
 export const catalogRoutes: FastifyPluginAsync<{ secret: string }> = async (

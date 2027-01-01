@@ -408,7 +408,7 @@ export interface paths {
         get: operations["getSellerProfile"];
         /**
          * Создать или обновить профиль продавца
-         * @description Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля, при первом создании отсутствует. Изменение имени или телефона снимает допуск до повторного одобрения. Смена только города по умолчанию сохраняет допуск одобренного продавца и обновляет версию профиля. Условия доставки в существующих заявках остаются прежними.
+         * @description Авторизованный владелец. Подаёт данные на проверку редактору. If-Match нужен для существующего профиля, при первом создании отсутствует. Изменение имени или телефона снимает допуск до повторного одобрения. Смена только города по умолчанию сохраняет допуск одобренного продавца и обновляет версию профиля. Условия доставки в существующих заявках остаются прежними. Повторная проверка не закрывает чтение своих продаж.
          *
          *     Повтор запроса. Тот же ключ и эквивалентное после нормализации тело возвращают результат прежней операции. Для сравнения сервер удаляет пробельные символы по краям имени и телефона, а UUID города приводит к нижнему регистру. Различие после нормализации даёт 409. Новое изменение использует новый ключ и актуальный If-Match.
          */
@@ -605,7 +605,7 @@ export interface paths {
         };
         /**
          * Получить покупки или продажи
-         * @description Авторизованный покупатель или продавец. Фильтр perspective выбирает роль в заказе. Пустая страница при отсутствии заказов.
+         * @description Авторизованный покупатель или продавец. Фильтр perspective выбирает роль в заказе. Пустая страница при отсутствии заказов. Сортировка по finalizedAt по убыванию, при равном времени по id по убыванию. Курсор привязан к пользователю и perspective. При повторной проверке профиля продавец сохраняет доступ к своим продажам. Без допуска и без единой продажи список продаж возвращает 403.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -630,7 +630,7 @@ export interface paths {
         };
         /**
          * Открыть заказ
-         * @description Покупатель или продавец этого заказа, либо редактор. Форма ответа зависит от роли. Продавец получает данные отправки только после подтверждения оплаты. Кабинет покупателя открывает связанные записи через GET /orders/{orderId}/related-records.
+         * @description Покупатель или продавец этого заказа, либо редактор с MFA. Без perspective приоритет у покупателя этого заказа, затем у его продавца, затем у редактора. Для чтения своей продажи достаточно действующей сессии аккаунта продавца из заказа, в том числе при повторной проверке профиля. Продавец получает данные отправки только после подтверждения оплаты. Кабинет покупателя открывает связанные записи через GET /orders/{orderId}/related-records.
          *
          *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
          */
@@ -679,9 +679,9 @@ export interface paths {
         get?: never;
         /**
          * Указать данные для получения
-         * @description Только покупатель этого заказа. Данные нужны лишь для уже выбранного маршрута. ПВЗ и цена фиксированы первой принятой ставкой. Если оформляется оплата или данные уже переданы к отправке, действие определяется допустимым состоянием заказа.
+         * @description Только покупатель этого заказа. Данные нужны лишь для уже выбранного маршрута. ПВЗ и цена фиксированы первой принятой ставкой. Изменение доступно строго до payBy в состоянии awaiting_payment и unpaid, если сервер вернул действие set_fulfillment_contact. Имя и переданный телефон сохраняются без пробелов по краям. Строки только из пробелов, NUL и одиночные суррогаты дают 422. Телефон можно опустить или передать null.
          *
-         *     Повтор запроса. Повторить с тем же ключом и телом, чтобы получить исход прежней операции. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match.
+         *     Повтор запроса. С тем же ключом и телом возвращается текущий заказ без повторной записи, даже если его версия уже изменилась. Изменённое тело с тем же ключом — 409. Новое изменение использует новый ключ и актуальный If-Match. Передавайте ETag из ответа покупателю без изменений. При наступлении payBy этот ETag меняется даже при прежнем order.version. Устаревший If-Match даёт 412, изменение с актуальным ETag после срока даёт 409.
          */
         put: operations["setFulfillmentContact"];
         post?: never;
@@ -4592,19 +4592,18 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OrderViewPage"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     getOrder: {
@@ -4626,7 +4625,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
-                    /** @description Сильная версия ресурса для If-Match. */
+                    /** @description Сильный ETag представления заказа. Зависит от роли, версии и доступности изменения контакта. */
                     ETag?: string;
                     [name: string]: unknown;
                 };
@@ -4703,9 +4702,8 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
-                    /** @description Сильная версия ресурса для If-Match. */
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    /** @description Сильный ETag представления заказа. Зависит от роли, версии и доступности изменения контакта. */
                     ETag?: string;
                     [name: string]: unknown;
                 };
@@ -4713,16 +4711,44 @@ export interface operations {
                     "application/json": components["schemas"]["BuyerOrder"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            412: components["responses"]["PreconditionFailed"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            /** @description При STATE_CONFLICT сервер возвращает текущий ETag заказа. При IDEMPOTENCY_KEY_REUSED заголовок отсутствует. */
+            409: {
+                headers: {
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    /**
+                     * @description Текущий ETag представления покупателя при конфликте состояния.
+                     * @example "v2-locked"
+                     */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Версия устарела. Перечитайте заказ перед новым изменением. */
+            412: {
+                headers: {
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
+                    /**
+                     * @description Текущий ETag представления покупателя.
+                     * @example "v2-locked"
+                     */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     createPaymentAttempt: {

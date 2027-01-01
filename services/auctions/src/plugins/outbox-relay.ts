@@ -6,10 +6,10 @@ import {
   runRabbitWorker,
 } from '@auction/messaging'
 import type { FastifyPluginAsync } from 'fastify'
-import { mailRelayTiming } from '../constants/timing.js'
+import { outboxRelayTiming } from '../constants/timing.js'
 import { getPostgresPool } from './postgres.js'
 
-export const mailRelay: FastifyPluginAsync<{ brokerUrl: string }> = async (
+export const outboxRelay: FastifyPluginAsync<{ brokerUrl: string }> = async (
   app,
   { brokerUrl },
 ) => {
@@ -31,10 +31,10 @@ export const mailRelay: FastifyPluginAsync<{ brokerUrl: string }> = async (
         const publish = createRabbitPublisher(channel)
 
         while (!signal.aborted) {
-          const outcome = await outbox.publishNext(
-            publish,
+          const outcome = await outbox.publishNext(publish, [
             rabbitExchanges.emailOtp,
-          )
+            rabbitExchanges.orders,
+          ])
 
           if (outcome.kind === 'quarantined') {
             app.log.warn(
@@ -44,7 +44,7 @@ export const mailRelay: FastifyPluginAsync<{ brokerUrl: string }> = async (
           }
 
           if (outcome.kind === 'idle') {
-            await delay(mailRelayTiming.idlePollMs, undefined, {
+            await delay(outboxRelayTiming.idlePollMs, undefined, {
               signal,
             }).catch(() => undefined)
           }

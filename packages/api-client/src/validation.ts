@@ -37,3 +37,27 @@ export function areBidAmountsValid({
     deliveryPriceMinor <= remaining
   )
 }
+
+export const recipientNameField = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 160,
+} as const
+
+export const recipientPhoneField = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 40,
+} as const
+
+export function isValidContactText(
+  value: string,
+  field: typeof recipientNameField | typeof recipientPhoneField,
+) {
+  return (
+    value.trim().length >= field.minLength &&
+    Array.from(value).length <= field.maxLength &&
+    !value.includes('\u0000') &&
+    !/[\uD800-\uDFFF]/u.test(value)
+  )
+}

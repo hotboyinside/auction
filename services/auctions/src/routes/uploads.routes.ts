@@ -1,6 +1,9 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
 import { HttpProblem, type JsonSchemaToTsProvider } from '@auction/http'
-import { createIdempotentCommands } from '@auction/postgres'
+import {
+  createIdempotentCommands,
+  isPostgresUnavailable,
+} from '@auction/postgres'
 import type { FastifyPluginAsync } from 'fastify'
 import { createSessionRepository } from '../modules/auth/session/session.repository.js'
 import { createSessionService } from '../modules/auth/session/session.service.js'
@@ -15,7 +18,6 @@ import {
 import { createUploadsService } from '../modules/uploads/uploads.service.js'
 import type { createUploadsStorage } from '../modules/uploads/uploads.storage.js'
 import { getPostgresPool } from '../plugins/postgres.js'
-import { isPostgresUnavailable } from '../utils/postgres-errors.js'
 
 type UploadsRouteOptions = {
   origin: string

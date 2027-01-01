@@ -6,3 +6,5 @@ export const postgresTimeouts = {
 export const authTiming = {
   introspectionTimeoutMs: 2_500,
 } as const
+
+export const orderRetryPollMs = 1_000

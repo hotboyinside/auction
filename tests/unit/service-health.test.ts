@@ -70,7 +70,7 @@ test('invalid runtime configuration fails before startup', () => {
   )
 })
 
-test('production email login requires both mail relay settings', () => {
+test('production email login requires the shared broker and the mail worker token', () => {
   const production = {
     NODE_ENV: 'production',
     AUCTIONS_CATALOG_CURSOR_SECRET: 'catalog-cursor-secret-for-tests-only',
@@ -96,17 +96,26 @@ test('production email login requires both mail relay settings', () => {
       readAuctionsConfig({ ...emailLogin, AUCTIONS_MAIL_WORKER_TOKEN: token }),
     /AUCTIONS_RABBIT_URL/,
   )
+  assert.throws(
+    () =>
+      readAuctionsConfig({
+        ...emailLogin,
+        AUCTIONS_RABBIT_URL: 'amqp://rabbit.example.test/auction',
+        AUCTIONS_MAIL_WORKER_TOKEN: token,
+      }),
+    /amqps/,
+  )
   assert.deepEqual(
     readAuctionsConfig({
       ...emailLogin,
       AUCTIONS_RABBIT_URL: brokerUrl,
       AUCTIONS_MAIL_WORKER_TOKEN: token,
-    }).mail,
-    { brokerUrl, token },
+    }).messaging,
+    { brokerUrl, mailWorkerToken: token },
   )
   assert.equal(readAuctionsConfig(production).emailChallenge, undefined)
   assert.equal(
-    readAuctionsConfig({ ...emailLogin, NODE_ENV: 'development' }).mail,
+    readAuctionsConfig({ ...emailLogin, NODE_ENV: 'development' }).messaging,
     undefined,
   )
 })

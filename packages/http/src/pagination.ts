@@ -1,6 +1,6 @@
 import { apiErrorCodes } from '@auction/api-client/error-codes'
-import { HttpProblem } from '@auction/http'
-import { equalCredentials, hmac } from '../modules/auth/utils/credentials.js'
+import { HttpProblem } from './problem.js'
+import { equalCredentials, hmac } from './credentials.js'
 
 export function createPagination(secret: string, namespace: string) {
   function signCursor(payload: string) {

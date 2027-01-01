@@ -362,6 +362,9 @@ importers:
       '@auction/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@auction/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
       '@auction/http':
         specifier: workspace:*
         version: link:../../packages/http

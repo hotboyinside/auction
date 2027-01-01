@@ -14,6 +14,7 @@ const pool = config.databaseUrl
 
 const app = buildApp({
   identity: config.identity,
+  orders: pool && config.orders ? { pool, ...config.orders } : undefined,
   logger: { redact: ['req.headers.authorization', 'req.headers.cookie'] },
   isReady: async () => {
     if (!pool) {

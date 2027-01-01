@@ -182,11 +182,15 @@ services:
     command: ['node', 'services/deals/dist/main.js']
     environment:
       DEALS_HOST: 0.0.0.0
+      DEALS_RABBIT_URL: amqp://deals:local-rabbit-deals@rabbitmq/auction
+      DEALS_ORDER_LOOKUP_TOKEN: ${DEALS_ORDER_LOOKUP_TOKEN:-local-deals-order-lookup-token-development-only}
+      DEALS_CURSOR_SECRET: ${DEALS_CURSOR_SECRET:-local-deals-order-cursor-secret-development-only}
       DEALS_DATABASE_URL: postgres://deals_app:${AUCTION_DB_APP_PASSWORD:-local-runtime}@postgres/deals
       DEALS_AUCTIONS_ORIGIN: http://auctions:3001
       DEALS_AUCTIONS_AUTH_TOKEN: ${AUCTION_DEALS_AUTH_TOKEN:-local-auction-deals-auth-token-development-only}
     depends_on:
       migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
     healthcheck:
       test:
         [
