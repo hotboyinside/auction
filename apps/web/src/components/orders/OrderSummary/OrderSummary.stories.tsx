@@ -198,6 +198,39 @@ export const ExpiredWithoutAttempt: Story = {
 export const ExpiredWithAttempt: Story = {
   args: { buyer: checking, attempt, nowMs: payByMs },
 }
+export const DeadlineWithValidLink: Story = {
+  args: {
+    buyer: inProgress,
+    nowMs: payByMs,
+    attempt: {
+      ...checkout,
+      action: { ...checkout.action, expiresAt: '2026-12-30T16:10:00Z' },
+    },
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(canvas.getByText('Проверяем оплату')).toBeVisible()
+    await expect(canvas.getAllByRole('button')).toHaveLength(1)
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Обновить статус' }),
+    )
+    await expect(args.onCheck).toHaveBeenCalledWith(
+      inProgress.order.id,
+      attempt.id,
+    )
+    await expect(args.onContinue).not.toHaveBeenCalled()
+    await expect(args.onPay).not.toHaveBeenCalled()
+  },
+}
+export const DeadlineWhilePreparing: Story = {
+  args: { ...Preparing.args, nowMs: payByMs },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Проверяем оплату')).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Обновить статус' }),
+    ).toBeVisible()
+    await expect(canvas.getAllByRole('button')).toHaveLength(1)
+  },
+}
 export const LateConfirmation: Story = {
   args: ExpiredWithAttempt.args,
   render: (args) => <Confirmation {...args} />,

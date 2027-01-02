@@ -108,6 +108,7 @@ export function selectPaymentState({
     if (action) {
       title = 'Подтвердите оплату'
     } else if (
+      !isExpired &&
       !hasUnknownPayment &&
       order.paymentStatus === 'in_progress' &&
       current?.status === 'preparing'
