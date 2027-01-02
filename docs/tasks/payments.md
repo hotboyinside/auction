@@ -141,7 +141,7 @@
 
 Задай контракты create/lookup/verifyWebhook/payout/refund с постоянным ID, нормализованными статусами и допуском возможностей. Fake имеет детерминированные успех, отказ, потерю ответа, расхождение суммы, дубли и поздний webhook. Добавь случай, когда ссылка провайдера действует дольше `payBy`, с поздним подтверждением уже начатой операции. Платёжный резерв до ставки в согласованной схеме отсутствует. Для возврата имитируй полный возврат суммы заказа с доставкой и расхождение подтверждённой суммы.
 
-**Компоненты и предполагаемые пути** — `services/deals/src/modules/payments/port/`, `services/deals/src/modules/payments/fake/`, `services/deals/test/fixtures/payments/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
+**Реализовано.** [Платёжный интерфейс](../../services/deals/src/modules/payments/port/payment-provider.ts), [имитатор](../../services/deals/src/modules/payments/fake/fake-payments.ts), [проверка webhook](../../services/deals/src/modules/payments/fake/webhooks.ts) и [тестовые сценарии](../../tests/unit/fake-payments.test.ts). [Порядок локальной проверки](../runbooks/local.md#fake-payments). Хранение попыток и обработка входящих событий входят в PAY-004 и PAY-005.
 
 <a id="pay-003-критерии-приёмки"></a>
 
@@ -153,7 +153,7 @@
 
 ### Проверка
 
-- `pnpm test:unit fake-payments`
+- `pnpm test:unit` или после сборки пакетов `node --import tsx --test tests/unit/fake-payments.test.ts`
 
 <a id="pay-003-параллельность"></a>
 

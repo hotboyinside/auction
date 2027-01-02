@@ -42,6 +42,10 @@ export const orderLimits = {
   maxMessageLength: 3000,
 } as const
 
+export const editorLimits = {
+  maxReasonLength: 1000,
+} as const
+
 export const auctionLimits = {
   maxTitleLength: 140,
   maxDescriptionLength: 2000,

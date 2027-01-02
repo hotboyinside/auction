@@ -1,0 +1,46 @@
+@use '../../../styles/functions' as *;
+.entry {
+  display: grid;
+  grid-template-columns: auto to-rem(52px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+
+  @media (min-width: to-rem(720px)) {
+    grid-template-columns: auto to-rem(72px) minmax(0, 1fr) auto;
+  }
+}
+.thumb {
+  border-radius: var(--radius-control);
+}
+.tools {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  button:has(svg) {
+    padding: var(--space-2);
+    svg {
+      display: block;
+    }
+  }
+
+  @media (min-width: to-rem(720px)) {
+    grid-column: auto;
+  }
+}
+.terms {
+  summary {
+    cursor: pointer;
+    padding-block: var(--space-3);
+    min-height: var(--control-min);
+    color: var(--color-text-secondary);
+  }
+  dl {
+    max-width: to-rem(460px);
+  }
+}
+
+.notice:empty {
+  display: none;
+}

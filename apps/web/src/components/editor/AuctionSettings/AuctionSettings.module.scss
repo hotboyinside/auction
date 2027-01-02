@@ -1,0 +1,31 @@
+@use '../../../styles/functions' as *;
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.details,
+.timers {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, to-rem(270px)), 1fr)
+  );
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.timers {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, to-rem(164px)), 1fr)
+  );
+  gap: var(--space-3);
+
+  input {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+  }
+}

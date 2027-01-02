@@ -14,3 +14,6 @@ export const auctionStreamTiming = {
   maxRetryDelayMs: 30_000,
   retryBackoffMultiplier: 2,
 } as const
+
+// Максимальная задержка таймера браузера в миллисекундах.
+export const maxTimerDelayMs = 2_147_483_647

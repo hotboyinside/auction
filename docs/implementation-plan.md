@@ -26,6 +26,7 @@ ARC-001 зафиксировала рабочие технологии. ARC-002 
 | [RT-003](tasks/realtime.md#rt-003) | Решения по ставкам, повтор по UUID, продление и публичные снимки по HTTP и SSE реализованы. [Проверка ставок](runbooks/local.md#bids). |
 | [RT-004](tasks/realtime.md#rt-004) | [Планировщик](runbooks/local.md#settlement) открывает и закрывает лоты, фиксирует итог и при победе сохраняет событие в outbox. |
 | [PAY-002](tasks/payments.md#pay-002) | «Сделки» создают один [заказ](runbooks/local.md#orders) по событию победы. Доступны покупки, продажи, карточка заказа, контакт получателя и приватная проверка готовности заказа. |
+| [PAY-003](tasks/payments.md#pay-003) | Реализованы платёжный интерфейс и [локальный имитатор](runbooks/local.md#fake-payments). Оплата, полный возврат и выплата проверяются в памяти без подключения к заказам. |
 | [RT-007](tasks/realtime.md#rt-007) | [Личное участие](runbooks/local.md#participation) восстанавливает последнее решение и доставку после входа. Победитель видит срок оплаты даже при недоступности заказа. |
 | [WEB-001](tasks/frontend.md#web-001) | Базовые компоненты и их состояния доступны в Storybook в группе Components. |
 | [UI-001](tasks/frontend.md#ui-001) | Storybook подключён к веб-пакету. Пример двух поверхностей и диалога проверяется в Chromium. [Локальный запуск](runbooks/local.md#storybook). |
@@ -34,13 +35,16 @@ ARC-001 зафиксировала рабочие технологии. ARC-002 
 | [UI-004](tasks/frontend.md#ui-004) | В Storybook доступны цена и таймер, подтверждение ставки, история, связь, пауза и итог. Подключение к API входит в WEB-006 и WEB-007. |
 | [UI-005](tasks/frontend.md#ui-005) | В Storybook доступны заказ, оплата, получение, претензия и помощь. Платёжные состояния показаны на демонстрационных данных. |
 | [UI-006](tasks/frontend.md#ui-006) | В Storybook доступны профиль продавца, вещь, фотографии, модерация, продажа, отправка и выплата на демонстрационных данных. |
+| [UI-007](tasks/frontend.md#ui-007) | В [Storybook редактора](runbooks/local.md#editor-stories) доступны модерация, настройка и публикация аукциона, управление торгами, журнал, обращения и сверка платежей на демонстрационных данных. |
 | [INF-005](tasks/infrastructure.md#inf-005) | Локальный SeaweedFS готов. Проверены открытые и закрытые бакеты, срок ссылки, повторная инициализация и сохранность файлов после перезапуска. |
 
 <a id="storybook"></a>
 
 ## Перед сборкой экранов — Storybook
 
-Для просмотра доступны [выбор лота](http://127.0.0.1:6006/?path=/story/scenarios-browselot--default), [подготовка к ставке](http://127.0.0.1:6006/?path=/story/scenarios-preparetobid--default) и [торги](http://127.0.0.1:6006/?path=/story/live-livelot--interactive) в обеих темах. [Заказ после победы](http://127.0.0.1:6006/?path=/story/orders-ordersummary--won) открывается в группе Orders. В группе Seller можно проверить [правку доставки](http://127.0.0.1:6006/?path=/story/seller-listingform--delivery-review) и [ввод трека](http://127.0.0.1:6006/?path=/story/seller-shipmentform--enter-tracking). Дальше можно параллельно взять [PAY-003, платёжный имитатор](tasks/payments.md#pay-003) и [UI-007, компоненты редактора](tasks/frontend.md#ui-007). Остальные [группы компонентов](tasks/frontend.md#проверки-групп) можно разрабатывать независимо по [правилам дизайн-системы](../.interface-design/system.md). Тестовая страница Next.js с API и SSE пока использует отдельную фикстуру.
+Для просмотра доступны [выбор лота](http://127.0.0.1:6006/?path=/story/scenarios-browselot--default), [подготовка к ставке](http://127.0.0.1:6006/?path=/story/scenarios-preparetobid--default) и [торги](http://127.0.0.1:6006/?path=/story/live-livelot--interactive) в обеих темах. [Заказ после победы](http://127.0.0.1:6006/?path=/story/orders-ordersummary--won) открывается в группе Orders. В группе Seller можно проверить [правку доставки](http://127.0.0.1:6006/?path=/story/seller-listingform--delivery-review) и [ввод трека](http://127.0.0.1:6006/?path=/story/seller-shipmentform--enter-tracking). В группе Editor доступны [настройки аукциона](http://127.0.0.1:6006/?path=/story/editor-auctionsettings--default) и [сверка платежа](http://127.0.0.1:6006/?path=/story/editor-reconciliationpanel--select-operation). Тестовая страница Next.js с API и SSE пока использует отдельную фикстуру.
+
+Дальше можно параллельно взять [PAY-004, создание и повтор попытки оплаты](tasks/payments.md#pay-004) и [UI-008, приёмку каталога компонентов](tasks/frontend.md#ui-008).
 
 | Порядок | Что получаем | Когда двигаться дальше |
 |---|---|---|

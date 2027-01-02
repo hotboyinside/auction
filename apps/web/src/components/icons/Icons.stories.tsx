@@ -5,6 +5,8 @@ import { sample } from '../ui/utils/sample'
 import { AlertCircleIcon } from './AlertCircleIcon'
 import { AlertTriangleIcon } from './AlertTriangleIcon'
 import { CheckCircleIcon } from './CheckCircleIcon'
+import { ChevronDownIcon } from './ChevronDownIcon'
+import { ChevronUpIcon } from './ChevronUpIcon'
 import { HeartIcon } from './HeartIcon'
 import { ImageOffIcon } from './ImageOffIcon'
 import { InfoIcon } from './InfoIcon'
@@ -16,6 +18,8 @@ const icons = {
   AlertCircleIcon,
   AlertTriangleIcon,
   CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   HeartIcon,
   ImageOffIcon,
   InfoIcon,

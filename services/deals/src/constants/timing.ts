@@ -8,3 +8,5 @@ export const authTiming = {
 } as const
 
 export const orderRetryPollMs = 1_000
+
+export const fakeCheckoutLifetimeMs = 10 * 60 * 1_000

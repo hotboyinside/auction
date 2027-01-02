@@ -1,6 +1,6 @@
 import { listingLimits } from '@auction/api-client/limits'
 import { z } from 'zod'
-import { requiredText } from '../utils/text'
+import { requiredText } from '../../../schemas/text.schema'
 import type { ListingInput } from '../utils/types'
 
 // Собираем целые копейки из цифр, чтобы не округлять дробные рубли.

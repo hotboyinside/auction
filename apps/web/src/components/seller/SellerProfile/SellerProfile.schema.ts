@@ -1,6 +1,6 @@
 import { sellerLimits } from '@auction/api-client/limits'
 import { z } from 'zod'
-import { requiredText } from '../utils/text'
+import { requiredText } from '../../../schemas/text.schema'
 
 export const profileSchema = z.object({
   displayName: requiredText(sellerLimits.maxDisplayNameLength),

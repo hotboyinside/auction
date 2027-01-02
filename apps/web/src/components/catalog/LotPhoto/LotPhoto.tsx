@@ -9,17 +9,19 @@ export type LotPhotoProps = {
   src: string | null
   alt: string
   className?: string
+  loading?: 'lazy' | 'eager'
+  onPhotoStatus?: (src: string, status: 'ready' | 'failed') => void
 }
 
-export function LotPhoto({ src, alt, className = '' }: LotPhotoProps) {
+export function LotPhoto({ className = '', ...props }: LotPhotoProps) {
   return (
     <span className={[styles.photo, className].join(' ')}>
-      <PhotoContent key={src} src={src} alt={alt} />
+      <PhotoContent key={props.src} {...props} />
     </span>
   )
 }
 
-function PhotoContent({ src, alt }: Pick<LotPhotoProps, 'src' | 'alt'>) {
+function PhotoContent({ src, alt, onPhotoStatus, loading }: LotPhotoProps) {
   const [hasFailed, setHasFailed] = useState(false)
 
   useEffect(() => {
@@ -48,7 +50,12 @@ function PhotoContent({ src, alt }: Pick<LotPhotoProps, 'src' | 'alt'>) {
       alt={alt}
       fill
       unoptimized
-      onError={() => setHasFailed(true)}
+      loading={loading}
+      onLoad={() => onPhotoStatus?.(src, 'ready')}
+      onError={() => {
+        setHasFailed(true)
+        onPhotoStatus?.(src, 'failed')
+      }}
     />
   )
 }

@@ -74,3 +74,13 @@ export function readConfig(env: Env = process.env) {
 
   return { host, port, databaseUrl, identity, orders }
 }
+
+export function assertFakePaymentsAllowed() {
+  // У readNodeEnv есть значение по умолчанию. Для имитатора нужен явный выбор.
+  const profile =
+    process.env.NODE_ENV === undefined ? undefined : readNodeEnv(process.env)
+
+  if (profile !== 'development' && profile !== 'test') {
+    throw new Error('Fake payments require NODE_ENV set to development or test')
+  }
+}

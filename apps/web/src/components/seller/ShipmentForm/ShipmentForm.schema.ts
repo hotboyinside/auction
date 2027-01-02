@@ -1,6 +1,6 @@
 import { deliveryLimits } from '@auction/api-client/limits'
 import { z } from 'zod'
-import { requiredText } from '../utils/text'
+import { requiredText } from '../../../schemas/text.schema'
 
 export const shipmentSchema = z.object({
   trackingNumber: requiredText(deliveryLimits.maxTrackingNumberLength),

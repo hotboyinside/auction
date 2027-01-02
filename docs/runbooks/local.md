@@ -66,6 +66,14 @@ pnpm --filter @auction/web storybook
 
 В группе **Seller** проверь [смену города профиля](http://127.0.0.1:6006/?path=/story/seller-sellerprofile--city-only), [исправление фото](http://127.0.0.1:6006/?path=/story/seller-listingphotos--correct-photo), [изменение доставки](http://127.0.0.1:6006/?path=/story/seller-listingform--delivery-review), [ввод трека](http://127.0.0.1:6006/?path=/story/seller-shipmentform--enter-tracking) и [сверку выплаты](http://127.0.0.1:6006/?path=/story/seller-payoutbreakdown--reconciling). Выбор файла добавляет демонстрационное фото. Сумма комиссии в примерах условная.
 
+<a id="editor-stories"></a>
+
+В группе **Editor** проверь [вещь с недоступным направлением](http://127.0.0.1:6006/?path=/story/editor-reviewqueue--removed-destination), [настройки черновика](http://127.0.0.1:6006/?path=/story/editor-auctionsettings--default) и [перестановку лотов](http://127.0.0.1:6006/?path=/story/editor-auctionbuilder--default). Время вводится в UTC, рядом показано время в часовом поясе аукциона. Для перестановки перейди к кнопкам перемещения клавишей Tab и нажми Enter.
+
+Если [фото не загружается](http://127.0.0.1:6006/?path=/story/editor-reviewqueue--photo-load-failed), можно повторить загрузку или вернуть заявку продавцу. При [смене условий во время проверки](http://127.0.0.1:6006/?path=/story/editor-auctionbuilder--terms-changed-again) диалог закрывается. Для сохранения проверь новую версию. В [претензии с материалами](http://127.0.0.1:6006/?path=/story/editor-casereview--evidence) открой фото покупателя и прочитай ответ продавца. У [нескольких сверок одной операции](http://127.0.0.1:6006/?path=/story/editor-reconciliationpanel--multiple-results) показан результат каждого запроса.
+
+В [приостановленных торгах](http://127.0.0.1:6006/?path=/story/editor-livecontrols--unknown-resume) объявление времени и возобновление торгов выполняются отдельно. В [ручной сверке](http://127.0.0.1:6006/?path=/story/editor-reconciliationpanel--select-operation) проверь выбранную операцию, в [претензии](http://127.0.0.1:6006/?path=/story/editor-casereview--claim) — полную сумму возврата с доставкой. Истории используют демонстрационные данные без запросов к сервисам.
+
 Статическая сборка и проверки запускаются без сервера каталога. Установи Chromium один раз и повтори установку при смене версии Playwright.
 
 ~~~sh
@@ -161,10 +169,24 @@ curl -fsS "$base/lots/$lotId"
 Для автоматической проверки запусти `pnpm test:integration`. [Сценарий заказов](../../tests/integration/orders.test.ts) публикует два лота, делает ставки, закрывает торги, повторяет публикацию первой победы и проверяет покупки, продажи, доступ редактора и запись контакта через HTTPS. Для ручной проверки нужна действующая сессия на [HTTPS-стенде](#проверка-сессии-по-https).
 
 - Покупатель открывает `GET /api/v1/me/orders?perspective=buyer`, продавец открывает `GET /api/v1/me/orders?perspective=seller`. Сразу после победы запись может ещё находиться в очереди. Сверяй `lotId` и `auctionId`.
-- `GET /api/v1/orders/{orderId}` возвращает версию в ETag. Для нового заказа ожидаются `awaiting_payment`, `unpaid`, срок через 72 часа от `finalizedAt` и итог с доставкой. Платёжный имитатор и создание попыток запланированы в PAY-003 и PAY-004.
+- `GET /api/v1/orders/{orderId}` возвращает версию в ETag. Для нового заказа ожидаются `awaiting_payment`, `unpaid`, срок через 72 часа от `finalizedAt` и итог с доставкой. Создание попытки через HTTP входит в [PAY-004](../tasks/payments.md#pay-004).
 - Покупатель отправляет `PUT /api/v1/orders/{orderId}/fulfillment-contact` с JSON `{"recipientName":"Анна","recipientPhone":null}`, актуальным `If-Match`, новым UUID в `Idempotency-Key`, исходным Origin и `X-CSRF-Token`. При потере ответа повторяет тот же запрос. Продавец до оплаты не видит контакт и ПВЗ.
 
 В Compose параметры подключения уже заданы. Для запуска «Сделок» вне Compose требуются `DEALS_DATABASE_URL`, `DEALS_AUCTIONS_ORIGIN`, `DEALS_RABBIT_URL` и три разных секрета Base64URL длиной от 32 символов для `DEALS_AUCTIONS_AUTH_TOKEN`, `DEALS_ORDER_LOOKUP_TOKEN` и `DEALS_CURSOR_SECRET`. Первый совпадает с `AUCTIONS_DEALS_AUTH_TOKEN` на стороне «Аукционов». В production используй HTTPS и AMQPS. Токен lookup предназначен для межсервисного доступа. Nginx закрывает `/internal/`.
+
+<a id="fake-payments"></a>
+
+### Платёжный имитатор
+
+Запусти `pnpm test:unit` или после сборки общих пакетов `node --import tsx --test tests/unit/fake-payments.test.ts`. [Тесты](../../tests/unit/fake-payments.test.ts) сами устанавливают и восстанавливают профиль. Создать имитатор можно только при явном `NODE_ENV=test` или `NODE_ENV=development`.
+
+`createFakePayments()` возвращает адаптер `provider` и управление сценарием для теста. Каждый экземпляр хранит свой журнал в памяти. Ссылка на `checkout.example.test` демонстрационная, срок её действия — 10 минут. Проверку срока заказа `payBy` при выдаче ссылки выполняет сервис «Сделки» в PAY-004.
+
+- При `scenarioFor: () => 'lost_response'` первая команда возвращает `unknown`. Запрос `provider.lookup(operationId)` показывает успешный результат, повтор с тем же ID и параметрами возвращает ту же операцию.
+- Для отложенного ответа вызови `settle(operationId, 'succeeded')` после запуска операции. Через `webhook(operationId)` можно получить повторное уведомление с тем же идентификатором события и проверить его через `provider.verifyWebhook`.
+- Возврат включает всю сумму оплаты с доставкой. Тесты проверяют конкуренцию возврата с выплатой и расхождение суммы подтверждения.
+
+Возможности имитатора не подтверждают условия реального провайдера.
 
 ## Гостевой контекст и запрос кода
 
