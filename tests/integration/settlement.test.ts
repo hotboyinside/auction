@@ -233,6 +233,23 @@ test(
       queue.data.map((lot) => lot.status),
       ['sold', 'cancelled', 'unsold'],
     )
+
+    for (const lot of [removed, last]) {
+      const personal = await read<Schemas['Participation']>(
+        '/api/v1/lots/' + lot.id + '/participation',
+        session,
+      )
+
+      assert.equal(
+        personal.myStatus,
+        lot.id === removed.id ? 'cancelled' : 'unsold',
+      )
+      assert.equal(personal.orderAvailability, 'none')
+      assert.equal(personal.orderId, null)
+      assert.equal(personal.latestBidRequestId, null)
+      assert.equal(personal.lockedDelivery, null)
+    }
+
     const result = runFixtureSql(
       `SELECT jsonb_build_object(
          'id', o.id, 'winner', o.winner_id, 'exchange', m.exchange, 'event', m.envelope)

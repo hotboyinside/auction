@@ -1,3 +1,4 @@
+import { auctionLimits } from '@auction/api-client/limits'
 import type { components } from '@auction/api-client'
 import { auctionPublicationStatuses } from '@auction/api-client/auction-statuses'
 import { lotStatuses } from '@auction/api-client/lot-statuses'
@@ -27,7 +28,12 @@ const version = {
   maximum: Number.MAX_SAFE_INTEGER,
 } as const
 
-const seconds = { type: 'integer', minimum: 1, maximum: 3600 } as const
+const seconds = {
+  type: 'integer',
+  minimum: 1,
+  maximum: auctionLimits.maxDurationSeconds,
+} as const
+
 const status = {
   type: 'string',
   enum: Object.values(auctionPublicationStatuses),
@@ -61,10 +67,22 @@ export const draftInput = {
     'listings',
   ],
   properties: {
-    title: { type: 'string', minLength: 1, maxLength: 140 },
-    description: { type: 'string', minLength: 1, maxLength: 2000 },
+    title: {
+      type: 'string',
+      minLength: 1,
+      maxLength: auctionLimits.maxTitleLength,
+    },
+    description: {
+      type: 'string',
+      minLength: 1,
+      maxLength: auctionLimits.maxDescriptionLength,
+    },
     startsAt: timestamp,
-    timeZone: { type: 'string', minLength: 1, maxLength: 80 },
+    timeZone: {
+      type: 'string',
+      minLength: 1,
+      maxLength: auctionLimits.maxTimeZoneLength,
+    },
     rules: {
       type: 'object',
       additionalProperties: false,
@@ -81,7 +99,7 @@ export const draftInput = {
     },
     listings: {
       type: 'array',
-      maxItems: 100,
+      maxItems: auctionLimits.maxListings,
       uniqueItems: true,
       items: {
         type: 'object',
@@ -131,7 +149,11 @@ export const withdrawalInput = {
   required: ['expectedLotVersion', 'reason'],
   properties: {
     expectedLotVersion: version,
-    reason: { type: 'string', minLength: 1, maxLength: 1000 },
+    reason: {
+      type: 'string',
+      minLength: 1,
+      maxLength: auctionLimits.maxWithdrawalReasonLength,
+    },
   },
 } as const
 

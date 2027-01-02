@@ -4,6 +4,10 @@
   "type": "module",
   "exports": {
     ".": "./src/types.ts",
+    "./limits": {
+      "types": "./src/limits.ts",
+      "default": "./dist/limits.js"
+    },
     "./validation": {
       "types": "./src/validation.ts",
       "default": "./dist/validation.js"

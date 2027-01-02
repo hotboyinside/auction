@@ -1,0 +1,54 @@
+@use '../../../styles/functions' as *;
+.upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: var(--control-min);
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-medium);
+  padding: var(--space-2);
+  &:has(:focus-visible) {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-gap);
+  }
+  &:has(:enabled:hover) {
+    background: var(--color-background-inset);
+  }
+  &:has(:disabled) {
+    color: var(--color-text-disabled);
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    height: 100%;
+  }
+}
+.row {
+  display: grid;
+  grid-template-columns: min(32%, #{to-rem(108px)}) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  .image {
+    border-radius: var(--radius-photo);
+  }
+  > :nth-child(3) {
+    grid-column: 1/-1;
+  }
+}
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  strong {
+    width: 100%;
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-gap);
+    }
+  }
+}

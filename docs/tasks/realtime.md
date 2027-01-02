@@ -342,7 +342,7 @@ WEB-002 и RT-002 могут начаться после merge снимка. RT-
 
 Отдели подтверждённый итог, лидерство, lockedDelivery, последний UUID и состояние заказа. По ID результата читай приватную проекцию владельца сделки через ограниченный внутренний API. На timeout возвращай temporarily_unavailable с уже известным сроком от результата.
 
-**Компоненты и предполагаемые пути** — `services/auctions/src/participation/`. Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
+**Реализация** — [маршрут](../../services/auctions/src/routes/participation.routes.ts), [личное состояние](../../services/auctions/src/modules/live/participation/), [порядок решений](../../services/auctions/migrations/022-bid-decision-order.sql). Общие файлы обновляются по [порядку интеграции](../implementation-plan.md#владение-файлами).
 
 <a id="rt-007-критерии-приёмки"></a>
 
@@ -354,7 +354,8 @@ WEB-002 и RT-002 могут начаться после merge снимка. RT-
 
 ### Проверка
 
-- `pnpm test:integration participation-order`
+- `pnpm test:unit` — [личные действия и сбои «Сделок»](../../tests/unit/participation.test.ts).
+- `pnpm test:integration` — [повторный вход, исход и заказ](../../tests/integration/participation.test.ts), [отмена и отсутствие ставок](../../tests/integration/settlement.test.ts).
 
 <a id="rt-007-параллельность"></a>
 

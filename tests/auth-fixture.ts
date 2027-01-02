@@ -121,8 +121,8 @@ function fixtureSession(role: 'buyer' | 'editor', ...args: string[]) {
   ) as TestSession
 }
 
-export function createBuyerSession() {
-  return fixtureSession('buyer')
+export function createBuyerSession(email?: string) {
+  return email ? fixtureSession('buyer', email) : fixtureSession('buyer')
 }
 
 export function loginAsEditor(email: string) {

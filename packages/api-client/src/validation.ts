@@ -1,3 +1,5 @@
+import { requestLimits } from './limits.js'
+
 // Формат email, который принимал Fastify (Ajv full). Домен в ASCII, включая Punycode.
 const localPart = "[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+"
 const domainLabel = '[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?'
@@ -6,6 +8,20 @@ export const emailField = {
   type: 'string',
   maxLength: 254,
   pattern: `^${localPart}(?:\\.${localPart})*@(?:${domainLabel}\\.)+${domainLabel}$`,
+} as const
+
+export const ifMatchField = {
+  type: 'string',
+  minLength: 1,
+  maxLength: requestLimits.maxIfMatchLength,
+} as const
+export const paginationFields = {
+  cursor: {
+    type: 'string',
+    minLength: 1,
+    maxLength: requestLimits.maxCursorLength,
+  },
+  limit: { type: 'string', pattern: '^(?:[1-9]|[1-9][0-9]|100)$' },
 } as const
 
 export const emailCodeLength = 6

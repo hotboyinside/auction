@@ -1,3 +1,4 @@
+import { auctionLimits } from '@auction/api-client/limits'
 import type { AuctionSnapshot } from '@auction/api-client'
 import { publicAuctionStatuses } from '@auction/api-client/auction-statuses'
 import {
@@ -46,7 +47,7 @@ function hasValidReason({
     (publicReason === null ||
       (typeof publicReason === 'string' &&
         publicReason.length > 0 &&
-        [...publicReason].length <= 600)) &&
+        [...publicReason].length <= auctionLimits.maxPublicReasonLength)) &&
     (publicReasonCode === undefined ||
       (typeof publicReasonCode === 'string' && publicReasonCode.length > 0))
   )

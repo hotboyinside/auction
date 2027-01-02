@@ -1,0 +1,43 @@
+@use '../../../styles/functions' as *;
+.summary {
+  h2,
+  p,
+  dl,
+  dd {
+    margin: 0;
+  }
+  h2 {
+    font-size: var(--font-heading);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+    margin-block: var(--space-2) var(--space-1);
+  }
+  p,
+  dt {
+    color: var(--color-text-secondary);
+  }
+  dl {
+    display: grid;
+    gap: var(--space-2);
+    border-top: 1px solid var(--color-border-default);
+    padding-top: var(--space-3);
+  }
+  dl div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+}
+.item {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, #{to-rem(164px)}), 1fr)
+  );
+  gap: var(--space-4);
+  align-items: center;
+  .image {
+    border-radius: var(--radius-photo);
+  }
+}

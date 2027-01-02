@@ -1,3 +1,11 @@
+const maxEventTypeLength = 255
+const lotWonLimits = {
+  maxTitleLength: 140,
+  maxContentsLength: 1500,
+  maxCityNameLength: 100,
+  maxAddressLength: 300,
+} as const
+
 export const rabbitExchanges = {
   orders: 'auction.orders',
   money: 'auction.money',
@@ -83,7 +91,7 @@ export function readEventEnvelope(value: unknown): EventEnvelope | undefined {
     !isId(id) ||
     typeof type !== 'string' ||
     !/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/.test(type) ||
-    type.length > 255 ||
+    type.length > maxEventTypeLength ||
     version !== 1 ||
     typeof occurredAt !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(occurredAt) ||
@@ -156,15 +164,15 @@ export function readLotWonEvent(value: unknown): LotWonEvent | undefined {
     !isId(sale.sellerId) ||
     !isId(sale.sellerAccountId) ||
     sale.buyerId === sale.sellerAccountId ||
-    !isText(sale.title, 140) ||
-    !isText(sale.contents, 1500) ||
+    !isText(sale.title, lotWonLimits.maxTitleLength) ||
+    !isText(sale.contents, lotWonLimits.maxContentsLength) ||
     !isId(sale.deliveryQuoteId) ||
     !isJsonRecord(point) ||
     Object.keys(point).length !== 4 ||
     !isId(point.id) ||
     !isId(point.cityId) ||
-    !isText(point.city, 100) ||
-    !isText(point.address, 300) ||
+    !isText(point.city, lotWonLimits.maxCityNameLength) ||
+    !isText(point.address, lotWonLimits.maxAddressLength) ||
     sale.currency !== 'RUB' ||
     !isMinor(sale.lotPriceMinor) ||
     sale.lotPriceMinor === 0 ||

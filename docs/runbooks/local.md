@@ -64,6 +64,8 @@ pnpm --filter @auction/web storybook
 
 В группе **Catalog** открой [сетку аукциона](http://127.0.0.1:6006/?path=/story/catalog-cataloggrid--default), [очередь лотов](http://127.0.0.1:6006/?path=/story/catalog-lotqueue--active) и [напоминание для гостя](http://127.0.0.1:6006/?path=/story/catalog-reminder--guest-lot). В [Scenarios → BrowseLot](http://127.0.0.1:6006/?path=/story/scenarios-browselot--default) переключай фото, добавь лот в избранное и вернись к карточке. Данные демонстрационные, действия не отправляют запросов и писем.
 
+В группе **Seller** проверь [смену города профиля](http://127.0.0.1:6006/?path=/story/seller-sellerprofile--city-only), [исправление фото](http://127.0.0.1:6006/?path=/story/seller-listingphotos--correct-photo), [изменение доставки](http://127.0.0.1:6006/?path=/story/seller-listingform--delivery-review), [ввод трека](http://127.0.0.1:6006/?path=/story/seller-shipmentform--enter-tracking) и [сверку выплаты](http://127.0.0.1:6006/?path=/story/seller-payoutbreakdown--reconciling). Выбор файла добавляет демонстрационное фото. Сумма комиссии в примерах условная.
+
 Статическая сборка и проверки запускаются без сервера каталога. Установи Chromium один раз и повтори установку при смене версии Playwright.
 
 ~~~sh
@@ -143,6 +145,14 @@ curl -fsS "$base/lots/$lotId"
 В первом снимке перед стартом ожидается `scheduled`. При открытии статус сменится на `live`, появится `activeLot`. Время отсчитывается от фактического открытия. После последнего лота проверь `completed`, `activeLot: null` и `lastSettledLot`. У каждого закрытого лота есть собственный `live.outcome` в карточке. Для продажи ожидается одна запись `lot.won` в outbox с ID итога. После публикации события проверь [создание заказа](#orders).
 
 В очереди `auctions.settlement_jobs` пустой `lot_id` означает старт. Для открытого лота `due_at` задаёт время следующей проверки. После продления оно может быть раньше `lots.ends_at`. При отсутствии работы опрос идёт каждые 250 мс. При сбое очередная попытка для этого задания откладывается на 2 секунды. При повторяющихся ошибках проверь `docker compose logs auctions` по ID аукциона. После восстановления БД или перезапуска сервис продолжит работу с сохранёнными заданиями. При перезапуске контейнера проверяй доступность HTTP через Nginx, пока он повторно разрешает адрес сервиса.
+
+<a id="participation"></a>
+
+## Личное участие
+
+В [HTTPS-сессии](#проверка-сессии-по-https) покупателя открой `GET /api/v1/lots/{lotId}/participation` для опубликованного лота. Повтори после ставки и после нового входа с тем же email. Сверь `latestBidRequestId` с последним сохранённым решением и `lockedDelivery` с первой принятой ставкой. [Интеграционный тест](../../tests/integration/participation.test.ts) выполняет этот сценарий и проверяет, что ID заказа получает только победитель.
+
+При `won` и `preparing` повтори чтение после обработки `lot.won`. При `temporarily_unavailable` проверь доступность «Сделок» и параметры подключения. В Compose они уже заданы. Вне Compose задай `AUCTIONS_DEALS_ORIGIN` без пути и `AUCTIONS_ORDER_LOOKUP_TOKEN` со значением `DEALS_ORDER_LOOKUP_TOKEN`. Для production обязателен HTTPS. В локальном режиме без обоих параметров видны победа и срок, проверка заказа недоступна.
 
 <a id="orders"></a>
 

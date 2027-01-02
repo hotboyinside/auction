@@ -1,3 +1,4 @@
+import { requestLimits } from '@auction/api-client/limits'
 import { publicAuctionStatuses } from '@auction/api-client/auction-statuses'
 import {
   id,
@@ -18,7 +19,11 @@ export const snapshotParams = {
 export const streamHeaders = {
   type: 'object',
   properties: {
-    'last-event-id': { type: 'string', minLength: 1, maxLength: 100 },
+    'last-event-id': {
+      type: 'string',
+      minLength: 1,
+      maxLength: requestLimits.maxLastEventIdLength,
+    },
   },
 } as const
 

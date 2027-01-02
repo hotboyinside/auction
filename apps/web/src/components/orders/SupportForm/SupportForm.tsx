@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button'
 import { Input } from '../../ui/Input'
 import { Panel } from '../../ui/Panel'
 import { Textarea } from '../../ui/Textarea'
-import { messageSchema } from '../utils/message'
+import { messageSchema, messageLimitText } from '../utils/message'
 import type { SupportInput, SupportTicket } from '../utils/types'
 import styles from './SupportForm.module.scss'
 
@@ -76,7 +76,7 @@ function Message({ target, isPending, error, onSubmit }: SupportFormProps) {
       <Textarea
         {...register('message')}
         label={isGuest ? 'Вопрос о лоте' : 'Вопрос о заказе'}
-        hint="До 3 000 символов"
+        hint={`До ${messageLimitText}`}
         error={errors.message?.message}
         disabled={isPending}
       />

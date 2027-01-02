@@ -1,0 +1,31 @@
+.shipment {
+  h2,
+  p {
+    margin: 0;
+  }
+  h2 {
+    font-size: var(--font-heading);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-heading);
+  }
+  p {
+    color: var(--color-text-secondary);
+  }
+  time,
+  strong {
+    color: var(--color-text-primary);
+    font-weight: var(--weight-medium);
+  }
+}
+.label {
+  display: grid;
+  gap: var(--space-1);
+  border-block: 1px dashed var(--color-border-control);
+  padding-block: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}

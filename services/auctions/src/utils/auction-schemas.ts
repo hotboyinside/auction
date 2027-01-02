@@ -1,3 +1,4 @@
+import { auctionLimits } from '@auction/api-client/limits'
 import { withdrawalReasonCodes } from '../constants/auction-reasons.js'
 import {
   lotOutcomeStatuses,
@@ -26,7 +27,7 @@ export const publicReasonCode = {
 export const nullableText = {
   type: ['string', 'null'],
   minLength: 1,
-  maxLength: 600,
+  maxLength: auctionLimits.maxPublicReasonLength,
 } as const
 
 const amount = {

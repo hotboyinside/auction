@@ -1,5 +1,6 @@
 'use client'
 
+import { deliveryLimits } from '@auction/api-client/limits'
 import { Input } from '../../ui/Input'
 import { Loader } from '../../ui/Loader'
 import { ErrorState } from '../../ui/ErrorState'
@@ -28,7 +29,7 @@ export function CitySearch({
       <Input
         type="search"
         autoComplete="off"
-        maxLength={80}
+        maxLength={deliveryLimits.maxCityQueryLength}
         label="Город получения"
         placeholder="Начните вводить название"
         value={query}

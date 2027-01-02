@@ -5,6 +5,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
 export const internalApiErrorCodes = {
+  orderNotFound: 'ORDER_NOT_FOUND',
   serviceAuthFailed: 'SERVICE_AUTH_FAILED',
 } as const
 

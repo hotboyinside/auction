@@ -7,6 +7,7 @@ import {
 import {
   createPagination,
   HttpProblem,
+  internalApiErrorCodes,
   requireActorRole,
   requireResourceOwner,
   type SessionActor,
@@ -242,7 +243,11 @@ export function createOrdersService(
       const row = await repository.lookup(outcomeId, buyerId)
 
       if (!row) {
-        return notFound()
+        throw new HttpProblem(
+          404,
+          internalApiErrorCodes.orderNotFound,
+          'Order not found',
+        )
       }
 
       return { orderId: row.orderId, payBy: row.payBy.toISOString() }

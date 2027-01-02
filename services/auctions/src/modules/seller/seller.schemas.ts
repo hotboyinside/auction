@@ -1,3 +1,6 @@
+import { ifMatchField, paginationFields } from '@auction/api-client/validation'
+import { sellerLimits } from '@auction/api-client/limits'
+
 export const sellerStatuses = [
   'pending_review',
   'changes_requested',
@@ -7,7 +10,12 @@ export const sellerStatuses = [
 const reviewActions = ['approve', 'request_changes', 'reject'] as const
 
 const uuid = { type: 'string', format: 'uuid' } as const
-const reviewReason = { type: 'string', minLength: 1, maxLength: 1000 } as const
+const reviewReason = {
+  type: 'string',
+  minLength: 1,
+  maxLength: sellerLimits.maxReviewReasonLength,
+} as const
+
 const status = { type: 'string', enum: sellerStatuses } as const
 const decision = { type: 'string', enum: reviewActions } as const
 
@@ -22,7 +30,7 @@ export const sellerWriteHeaders = {
   required: ['idempotency-key'],
   properties: {
     'idempotency-key': uuid,
-    'if-match': { type: 'string', minLength: 1, maxLength: 128 },
+    'if-match': ifMatchField,
   },
 } as const
 
@@ -31,8 +39,16 @@ export const sellerInput = {
   additionalProperties: false,
   required: ['displayName', 'phone', 'shippingCityId', 'acceptsDispatchTerms'],
   properties: {
-    displayName: { type: 'string', minLength: 1, maxLength: 100 },
-    phone: { type: 'string', minLength: 1, maxLength: 40 },
+    displayName: {
+      type: 'string',
+      minLength: 1,
+      maxLength: sellerLimits.maxDisplayNameLength,
+    },
+    phone: {
+      type: 'string',
+      minLength: 1,
+      maxLength: sellerLimits.maxPhoneLength,
+    },
     shippingCityId: uuid,
     acceptsDispatchTerms: { const: true },
   },
@@ -62,8 +78,7 @@ export const sellerListQuery = {
   additionalProperties: false,
   properties: {
     status,
-    cursor: { type: 'string', minLength: 1, maxLength: 512 },
-    limit: { type: 'string', pattern: '^(?:[1-9]|[1-9][0-9]|100)$' },
+    ...paginationFields,
   },
 } as const
 

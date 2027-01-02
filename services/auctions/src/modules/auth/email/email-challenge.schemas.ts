@@ -1,3 +1,4 @@
+import { requestLimits } from '@auction/api-client/limits'
 import { emailField } from '@auction/api-client/validation'
 
 export const challengeHeaders = {
@@ -13,7 +14,7 @@ export const challengeBody = {
     returnTo: {
       type: 'string',
       pattern: '^/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?)?$',
-      maxLength: 400,
+      maxLength: requestLimits.maxReturnToLength,
     },
   },
   required: ['email'],

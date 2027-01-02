@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import {
+  deliveryLimits,
+  listingLimits,
+} from '../../packages/api-client/src/limits.js'
+import {
   rabbitEventTypes,
   rabbitExchanges,
   readLotWonEvent,
@@ -54,6 +58,25 @@ test('a victory uses the immutable outcome identity, time and locked delivery', 
       totalMinor: 335_000,
     },
   })
+})
+
+test('the order consumer accepts the longest listing and pickup fields allowed by HTTP', () => {
+  const { envelope } = victoryMessage({
+    ...sale,
+    finalizedAt,
+    title: '📻'.repeat(listingLimits.maxTitleLength),
+    contents: 'я'.repeat(listingLimits.maxContentsLength),
+    quote: {
+      ...quote,
+      pickupPoint: {
+        ...quote.pickupPoint,
+        city: 'я'.repeat(deliveryLimits.maxCityNameLength),
+        address: 'я'.repeat(deliveryLimits.maxAddressLength),
+      },
+    },
+  })
+
+  assert.deepEqual(readLotWonEvent(envelope), envelope)
 })
 
 test('the order consumer rejects inconsistent victories before recording them', () => {

@@ -802,38 +802,35 @@ paths:
       summary: Получить личное состояние торгов
       operationId: getParticipation
       description: >-
-        Авторизованный участник. Показывает статус только текущего участника. После победы
-        orderAvailability=preparing означает, что подтверждённый итог есть и заказ ещё создаётся. payBy
-        рассчитывается по finalizedAt. Во время временной недоступности сервиса сделок подтверждённый выигрыш
-        сохраняется, а невозможность прочитать заказ указывается отдельно.
-
-
-        Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
+        Участник определяется по сессии. Параметры запроса запрещены. latestBidRequestId
+        указывает на последнее сохранённое решение, включая отказ. Повтор PUT с тем же
+        идентификатором порядок не меняет. Личный статус зависит от принятых ставок и итога.
+        Только победитель получает payBy (finalizedAt + 72 часа). Пока заказ создаётся,
+        orderAvailability=preparing. При сбое проверки возвращается temporarily_unavailable.
+        Победа и срок сохраняются в обоих случаях. orderId и действие open_order доступны
+        только при available. Повторное чтение возвращает актуальное состояние.
       responses:
         "200":
           description: Текущее состояние ресурса.
           headers:
             Cache-Control:
-              description: Закрытый или меняющийся ответ.
-              schema:
-                type: string
-                example: no-store
+              $ref: "#/components/headers/PrivateNoStore"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Participation"
         "400":
-          $ref: "#/components/responses/InvalidRequest"
+          $ref: "#/components/responses/PrivateInvalidRequest"
         "401":
-          $ref: "#/components/responses/Unauthenticated"
+          $ref: "#/components/responses/PrivateUnauthenticated"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          $ref: "#/components/responses/PrivateForbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/PrivateNotFound"
         "429":
-          $ref: "#/components/responses/RateLimited"
+          $ref: "#/components/responses/PrivateRateLimited"
         "503":
-          $ref: "#/components/responses/ServiceUnavailable"
+          $ref: "#/components/responses/PrivateServiceUnavailable"
   /lots/{lotId}/bid-requests/{bidRequestId}:
     parameters:
       - name: lotId

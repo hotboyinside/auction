@@ -346,9 +346,7 @@ export interface paths {
         };
         /**
          * Получить личное состояние торгов
-         * @description Авторизованный участник. Показывает статус только текущего участника. После победы orderAvailability=preparing означает, что подтверждённый итог есть и заказ ещё создаётся. payBy рассчитывается по finalizedAt. Во время временной недоступности сервиса сделок подтверждённый выигрыш сохраняется, а невозможность прочитать заказ указывается отдельно.
-         *
-         *     Повтор запроса. Повторное чтение возвращает актуальное состояние без изменений.
+         * @description Участник определяется по сессии. Параметры запроса запрещены. latestBidRequestId указывает на последнее сохранённое решение, включая отказ. Повтор PUT с тем же идентификатором порядок не меняет. Личный статус зависит от принятых ставок и итога. Только победитель получает payBy (finalizedAt + 72 часа). Пока заказ создаётся, orderAvailability=preparing. При сбое проверки возвращается temporarily_unavailable. Победа и срок сохраняются в обоих случаях. orderId и действие open_order доступны только при available. Повторное чтение возвращает актуальное состояние.
          */
         get: operations["getParticipation"];
         put?: never;
@@ -3832,20 +3830,19 @@ export interface operations {
             /** @description Текущее состояние ресурса. */
             200: {
                 headers: {
-                    /** @description Закрытый или меняющийся ответ. */
-                    "Cache-Control"?: string;
+                    "Cache-Control": components["headers"]["PrivateNoStore"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Participation"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["RateLimited"];
-            503: components["responses"]["ServiceUnavailable"];
+            400: components["responses"]["PrivateInvalidRequest"];
+            401: components["responses"]["PrivateUnauthenticated"];
+            403: components["responses"]["PrivateForbidden"];
+            404: components["responses"]["PrivateNotFound"];
+            429: components["responses"]["PrivateRateLimited"];
+            503: components["responses"]["PrivateServiceUnavailable"];
         };
     };
     getBidDecision: {

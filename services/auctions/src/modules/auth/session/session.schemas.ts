@@ -1,3 +1,4 @@
+import { requestLimits } from '@auction/api-client/limits'
 import { emailCodeField } from '@auction/api-client/validation'
 import { actorRoles } from '@auction/http'
 
@@ -22,7 +23,11 @@ export const sessionResponse = {
       type: 'array',
       items: { type: 'string', enum: actorRoles },
     },
-    csrfToken: { type: 'string', minLength: 1, maxLength: 300 },
+    csrfToken: {
+      type: 'string',
+      minLength: 1,
+      maxLength: requestLimits.maxCsrfTokenLength,
+    },
     returnTo: {
       anyOf: [{ type: 'string', format: 'uri-reference' }, { type: 'null' }],
     },
@@ -33,6 +38,10 @@ export const sessionResponse = {
 export const logoutHeaders = {
   type: 'object',
   properties: {
-    'x-csrf-token': { type: 'string', minLength: 1, maxLength: 300 },
+    'x-csrf-token': {
+      type: 'string',
+      minLength: 1,
+      maxLength: requestLimits.maxCsrfTokenLength,
+    },
   },
 } as const

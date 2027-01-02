@@ -256,7 +256,9 @@ test('lookup only authenticates with its own credential and returns no personal 
     payBy: row.payBy.toISOString(),
   })
   query.mock.mockImplementation(async () => ({ rows: [] }))
-  assert.equal((await lookup(lookupToken)).statusCode, 404)
+  const missing = await lookup(lookupToken)
+  assert.equal(missing.statusCode, 404)
+  assert.equal(missing.json().code, 'ORDER_NOT_FOUND')
   query.mock.mockImplementation(async () => {
     throw Object.assign(new Error('private data'), { code: 'ECONNREFUSED' })
   })

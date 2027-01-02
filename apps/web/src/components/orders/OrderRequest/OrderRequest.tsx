@@ -1,5 +1,6 @@
 'use client'
 
+import { orderLimits } from '@auction/api-client/limits'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -10,7 +11,11 @@ import { Field } from '../../ui/Field'
 import { Panel } from '../../ui/Panel'
 import { Select } from '../../ui/Select'
 import { Textarea } from '../../ui/Textarea'
-import { messageSchema } from '../utils/message'
+import {
+  messageSchema,
+  messageLimitText,
+  cancellationLimitText,
+} from '../utils/message'
 import type {
   ClaimInput,
   ClaimEvidenceInput,
@@ -26,7 +31,7 @@ const reasons = {
   other: 'Другая причина',
 } satisfies Record<ClaimInput['reason'], string>
 
-const maxFiles = 8
+const { maxAttachments } = orderLimits
 const schema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('cancellation'),
@@ -35,8 +40,9 @@ const schema = z.discriminatedUnion('kind', [
       .trim()
       .min(1, 'Укажите причину отмены')
       .refine(
-        (value) => Array.from(value).length <= 1500,
-        'Сократите причину до 1 500 символов',
+        (value) =>
+          Array.from(value).length <= orderLimits.maxCancellationReasonLength,
+        `Сократите причину до ${cancellationLimitText}`,
       ),
   }),
   z.object({
@@ -116,7 +122,7 @@ function RequestForm(props: OrderRequestProps) {
     !fileError &&
     !attachments?.isUploading &&
     !isPending &&
-    files.length <= maxFiles &&
+    files.length <= maxAttachments &&
     files.every((file) => file.isReady)
 
   function submit(values: Values) {
@@ -164,7 +170,9 @@ function RequestForm(props: OrderRequestProps) {
         {...register('message')}
         label={kind === 'cancellation' ? 'Причина отмены' : 'Сообщение'}
         hint={
-          kind === 'cancellation' ? 'До 1 500 символов' : 'До 3 000 символов'
+          kind === 'cancellation'
+            ? `До ${cancellationLimitText}`
+            : `До ${messageLimitText}`
         }
         disabled={isPending}
         error={errors.message?.message}
@@ -173,7 +181,7 @@ function RequestForm(props: OrderRequestProps) {
         <>
           <Field
             label="Вложения"
-            hint="До 8 файлов, необязательно"
+            hint={`До ${maxAttachments} файлов, необязательно`}
             error={fileError}
           >
             {(control) => (
@@ -190,14 +198,16 @@ function RequestForm(props: OrderRequestProps) {
                   disabled={
                     isPending ||
                     attachments.isUploading ||
-                    files.length >= maxFiles
+                    files.length >= maxAttachments
                   }
                   onChange={(event) => {
                     const selected = Array.from(event.currentTarget.files ?? [])
                     event.currentTarget.value = ''
 
-                    if (selected.length + files.length > maxFiles) {
-                      setFileError('Можно добавить не более 8 файлов')
+                    if (selected.length + files.length > maxAttachments) {
+                      setFileError(
+                        `Можно добавить не более ${maxAttachments} файлов`,
+                      )
 
                       return
                     }

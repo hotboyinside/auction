@@ -1,3 +1,4 @@
+import { deliveryLimits } from '@auction/api-client/limits'
 import type { components } from '@auction/api-client'
 import { id, dateTime } from '../../utils/auction-schemas.js'
 import { page, pageQuery } from '../../utils/resource-schemas.js'
@@ -19,7 +20,7 @@ export const cityQuery = {
     q: {
       type: 'string',
       minLength: 1,
-      maxLength: 80,
+      maxLength: deliveryLimits.maxCityQueryLength,
       pattern: '^[^\\u0000]+$',
     },
   },
@@ -38,7 +39,12 @@ export const quoteInput = {
   properties: { pickupPointId: id },
 } as const
 
-const name = { type: 'string', minLength: 1, maxLength: 100 } as const
+const name = {
+  type: 'string',
+  minLength: 1,
+  maxLength: deliveryLimits.maxCityNameLength,
+} as const
+
 const pickupPoint = {
   type: 'object',
   required: ['id', 'cityId', 'city', 'address'],
@@ -46,7 +52,11 @@ const pickupPoint = {
     id,
     cityId: id,
     city: name,
-    address: { type: 'string', minLength: 1, maxLength: 300 },
+    address: {
+      type: 'string',
+      minLength: 1,
+      maxLength: deliveryLimits.maxAddressLength,
+    },
   },
 } as const
 

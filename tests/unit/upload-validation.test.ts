@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough, Readable } from 'node:stream'
@@ -30,14 +30,36 @@ const multipartPrefix = [
   'Content-Disposition: form-data; name="file"; filename="test.png"',
   'Content-Type: image/png',
   '',
-  'image bytes',
+  '',
 ].join('\r\n')
+
+const incompleteBody = multipartPrefix + 'image bytes'
+
+test('multipart accepts 5 MiB of file data and rejects one byte more', async (context) => {
+  const fiveMiB = 5 * 1024 * 1024
+  const prefix = Buffer.from(multipartPrefix)
+  const suffix = Buffer.from('\r\n--' + boundary + '--\r\n')
+  const body = (size: number) =>
+    Readable.from([prefix, Buffer.alloc(size), suffix])
+
+  const path = await uploadPath(context)
+
+  assert.equal(
+    await readUploadForm(body(fiveMiB), contentType, path),
+    'listing_photo',
+  )
+  assert.equal((await stat(path)).size, fiveMiB)
+  await assert.rejects(
+    readUploadForm(body(fiveMiB + 1), contentType, await uploadPath(context)),
+    { statusCode: 422, code: 'UPLOAD_TOO_LARGE' },
+  )
+})
 
 test('a multipart body missing the closing delimiter returns an invalid request', async (context) => {
   const path = await uploadPath(context)
   await assert.rejects(
     readUploadForm(
-      Readable.from([Buffer.from(multipartPrefix)]),
+      Readable.from([Buffer.from(incompleteBody)]),
       contentType,
       path,
     ),
@@ -58,7 +80,7 @@ test('receiving an incomplete body is bounded by the upload timeout', async (con
     code: 'UPLOAD_TIMEOUT',
   })
 
-  stream.write(multipartPrefix)
+  stream.write(incompleteBody)
   context.mock.timers.tick(uploadTiming.receiveTimeoutMs)
 
   await result

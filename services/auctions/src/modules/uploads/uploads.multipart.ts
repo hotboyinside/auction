@@ -37,12 +37,12 @@ function createFormParser(contentType: string) {
     return new Busboy({
       headers: { 'content-type': contentType },
       limits: {
-        fileSize: uploadLimits.fileBytes + 1,
+        fileSize: uploadLimits.fileBytes,
         fieldSize: uploadLimits.fieldBytes,
         fieldNameSize: uploadLimits.fieldBytes,
-        files: 1,
-        fields: 1,
-        parts: 2,
+        files: uploadLimits.files,
+        fields: uploadLimits.fields,
+        parts: uploadLimits.files + uploadLimits.fields,
       },
     })
   } catch {

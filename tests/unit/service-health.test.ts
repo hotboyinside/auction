@@ -110,6 +110,8 @@ test('production email login requires the shared broker and the mail worker toke
       ...emailLogin,
       AUCTIONS_RABBIT_URL: brokerUrl,
       AUCTIONS_MAIL_WORKER_TOKEN: token,
+      AUCTIONS_DEALS_ORIGIN: 'https://deals.example.test',
+      AUCTIONS_ORDER_LOOKUP_TOKEN: 'test-order-lookup-token-for-tests-only',
     }).messaging,
     { brokerUrl, mailWorkerToken: token },
   )

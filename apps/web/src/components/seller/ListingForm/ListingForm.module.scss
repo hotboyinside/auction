@@ -1,0 +1,40 @@
+@use '../../../styles/functions' as *;
+.stack,
+.form {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  p {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+.form {
+  gap: var(--space-6);
+  .route {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-photo);
+    gap: var(--space-3);
+  }
+  .route legend {
+    padding: 0 var(--space-2);
+    margin: 0;
+    font-size: var(--font-body);
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, #{to-rem(144px)}), 1fr)
+  );
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

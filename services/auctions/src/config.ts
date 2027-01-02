@@ -1,4 +1,5 @@
 import {
+  minSecretLength,
   readBoolean,
   readNodeEnv,
   readPort,
@@ -47,10 +48,13 @@ export function readConfig(env: Env = process.env) {
 
   if (
     (origin || secret !== undefined) &&
-    (!origin || !secret || secret.trim().length < 32 || !databaseUrl)
+    (!origin ||
+      !secret ||
+      secret.trim().length < minSecretLength ||
+      !databaseUrl)
   ) {
     throw new Error(
-      'Email authentication requires AUCTIONS_WEB_ORIGIN, AUCTIONS_DATABASE_URL and AUCTIONS_AUTH_SECRET (at least 32 characters)',
+      `Email authentication requires AUCTIONS_WEB_ORIGIN, AUCTIONS_DATABASE_URL and AUCTIONS_AUTH_SECRET (at least ${minSecretLength} characters)`,
     )
   }
 
@@ -72,10 +76,13 @@ export function readConfig(env: Env = process.env) {
 
   if (
     (isMailRequired || brokerUrl || token !== undefined) &&
-    (!brokerUrl || !token || token.trim().length < 32 || !emailChallenge)
+    (!brokerUrl ||
+      !token ||
+      token.trim().length < minSecretLength ||
+      !emailChallenge)
   ) {
     throw new Error(
-      'Mail delivery requires AUCTIONS_RABBIT_URL, AUCTIONS_MAIL_WORKER_TOKEN (at least 32 characters) and email authentication',
+      `Mail delivery requires AUCTIONS_RABBIT_URL, AUCTIONS_MAIL_WORKER_TOKEN (at least ${minSecretLength} characters) and email authentication`,
     )
   }
 
@@ -91,16 +98,59 @@ export function readConfig(env: Env = process.env) {
 
   if (
     localEditorSecret !== undefined &&
-    (!fixtureEnabled || !emailChallenge || localEditorSecret.trim().length < 32)
+    (!fixtureEnabled ||
+      !emailChallenge ||
+      localEditorSecret.trim().length < minSecretLength)
   ) {
     throw new Error(
-      'AUCTIONS_LOCAL_IDP_SECRET requires local fixtures, email authentication and at least 32 characters',
+      `AUCTIONS_LOCAL_IDP_SECRET requires local fixtures, email authentication and at least ${minSecretLength} characters`,
     )
   }
 
   const identity =
     dealsToken || localEditorSecret
       ? { dealsToken, localEditorSecret }
+      : undefined
+
+  const dealsOrigin = readUrl(
+    env,
+    'AUCTIONS_DEALS_ORIGIN',
+    isProduction ? ['https:'] : ['http:', 'https:'],
+  )
+
+  if (dealsOrigin && dealsOrigin.href !== dealsOrigin.origin + '/') {
+    throw new Error('AUCTIONS_DEALS_ORIGIN must contain only an HTTP origin')
+  }
+
+  const lookupToken = readServiceToken(env, 'AUCTIONS_ORDER_LOOKUP_TOKEN')
+
+  if (
+    ((isProduction && emailChallenge) || dealsOrigin || lookupToken) &&
+    (!emailChallenge || !dealsOrigin || !lookupToken)
+  ) {
+    throw new Error(
+      'Order lookup requires email authentication, AUCTIONS_DEALS_ORIGIN and AUCTIONS_ORDER_LOOKUP_TOKEN',
+    )
+  }
+
+  if (
+    lookupToken &&
+    [
+      dealsToken,
+      token,
+      secret,
+      catalogCursorSecret,
+      localEditorSecret,
+    ].includes(lookupToken)
+  ) {
+    throw new Error(
+      'AUCTIONS_ORDER_LOOKUP_TOKEN must be a separate service credential',
+    )
+  }
+
+  const orderLookup =
+    dealsOrigin && lookupToken
+      ? { origin: dealsOrigin, token: lookupToken }
       : undefined
 
   const storageEndpoint = readUrl(env, 'AUCTIONS_S3_ENDPOINT', [
@@ -177,6 +227,7 @@ export function readConfig(env: Env = process.env) {
     emailChallenge,
     messaging,
     identity,
+    orderLookup,
     uploadsStorage,
   }
 }

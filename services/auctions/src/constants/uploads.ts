@@ -1,9 +1,13 @@
+import { listingPhotoLimits } from '@auction/api-client/limits'
+
 export const uploadTempDirectoryPrefix = 'auction-upload-'
 
 export const uploadLimits = {
-  fileBytes: 5 * 1024 * 1024,
-  pixels: 16_000_000,
+  fileBytes: listingPhotoLimits.maxFileBytes,
+  pixels: listingPhotoLimits.maxPixels,
   fieldBytes: 32,
+  files: 1,
+  fields: 1,
   concurrentPerSeller: 2,
   concurrentPerReplica: 4,
 } as const

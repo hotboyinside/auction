@@ -1,4 +1,5 @@
 import {
+  minSecretLength,
   readBoolean,
   readNodeEnv,
   readPort,
@@ -27,7 +28,7 @@ export function readConfig() {
     !brokerUrl ||
     !auctionsOrigin ||
     !publicOrigin ||
-    token.trim().length < 32
+    token.trim().length < minSecretLength
   ) {
     throw new Error(
       'Mail worker requires its broker URL, auctions origin, public origin and service token',

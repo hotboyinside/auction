@@ -1,5 +1,7 @@
 import type { components } from '@auction/api-client'
 import {
+  ifMatchField,
+  paginationFields,
   recipientNameField,
   recipientPhoneField,
 } from '@auction/api-client/validation'
@@ -47,8 +49,7 @@ export const ordersQuery = {
   required: ['perspective'],
   properties: {
     perspective: { type: 'string', enum: ['buyer', 'seller'] },
-    cursor: { type: 'string', minLength: 1, maxLength: 512 },
-    limit: { type: 'string', pattern: '^(?:[1-9]|[1-9][0-9]|100)$' },
+    ...paginationFields,
   },
 } as const
 
@@ -57,7 +58,7 @@ export const contactHeaders = {
   required: ['idempotency-key'],
   properties: {
     'idempotency-key': uuid,
-    'if-match': { type: 'string', minLength: 1, maxLength: 128 },
+    'if-match': ifMatchField,
   },
 } as const
 

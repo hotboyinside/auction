@@ -1,3 +1,7 @@
+export const minSecretLength = 32
+const minPort = 1
+const maxPort = 65535
+
 export type Env = Readonly<Record<string, string | undefined>>
 
 export function readNodeEnv(env: Env) {
@@ -25,9 +29,11 @@ export function readServiceToken(env: Env, key: string): string | undefined {
 
   if (
     token !== undefined &&
-    (token.length < 32 || /[^A-Za-z0-9_-]/.test(token))
+    (token.length < minSecretLength || /[^A-Za-z0-9_-]/.test(token))
   ) {
-    throw new Error(key + ' must contain at least 32 Base64URL characters')
+    throw new Error(
+      `${key} must contain at least ${minSecretLength} Base64URL characters`,
+    )
   }
 
   return token
@@ -42,8 +48,10 @@ export function readPort(env: Env, key: string, fallback: number): number {
 
   const port = Number(raw)
 
-  if (!/^\d+$/.test(raw) || port < 1 || port > 65535) {
-    throw new Error(key + ' must be an integer between 1 and 65535')
+  if (!/^\d+$/.test(raw) || port < minPort || port > maxPort) {
+    throw new Error(
+      `${key} must be an integer between ${minPort} and ${maxPort}`,
+    )
   }
 
   return port

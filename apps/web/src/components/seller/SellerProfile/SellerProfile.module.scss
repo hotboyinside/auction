@@ -1,0 +1,21 @@
+.profile {
+  h2,
+  p {
+    margin: 0;
+  }
+  h2 {
+    font-size: var(--font-heading);
+    letter-spacing: var(--tracking-display);
+  }
+  p {
+    color: var(--color-text-secondary);
+  }
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  form > div > p {
+    margin-bottom: var(--space-2);
+  }
+}

@@ -19,7 +19,7 @@ try {
   const { secret } = emailChallenge
   const id = randomUUID()
   const guestId = randomUUID()
-  const email = randomUUID() + '@example.test'
+  const email = process.argv[2] ?? randomUUID() + '@example.test'
   const code = String(randomInt(1_000_000)).padStart(6, '0')
 
   // Для тестов предметной области готовим код без отправки письма и без общего IP стенда.

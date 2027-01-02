@@ -5,6 +5,7 @@ import type { readConfig } from './config.js'
 import { getPostgresPool, postgresPlugin } from './plugins/postgres.js'
 import { emailChallengeRoutes } from './routes/email-challenge.routes.js'
 import { bidsRoutes } from './routes/bids.routes.js'
+import { participationRoutes } from './routes/participation.routes.js'
 import { catalogRoutes } from './routes/catalog.routes.js'
 import { deliveryRoutes } from './routes/delivery.routes.js'
 import { auctionsRoutes } from './routes/auctions.routes.js'
@@ -30,6 +31,7 @@ type AuctionsAppOptions = HttpAppOptions &
       | 'emailChallenge'
       | 'messaging'
       | 'identity'
+      | 'orderLookup'
       | 'uploadsStorage'
     >
   >
@@ -41,6 +43,7 @@ export function buildApp({
   emailChallenge,
   messaging,
   identity,
+  orderLookup,
   uploadsStorage,
   ...options
 }: AuctionsAppOptions = {}) {
@@ -76,6 +79,7 @@ export function buildApp({
     app.register(sessionRoutes, emailChallenge)
     app.register(auctionsRoutes, emailChallenge)
     app.register(bidsRoutes, emailChallenge)
+    app.register(participationRoutes, { ...emailChallenge, orderLookup })
     app.register(settlement)
     app.register(sellerRoutes, emailChallenge)
 

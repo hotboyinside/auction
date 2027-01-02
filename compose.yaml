@@ -118,6 +118,8 @@ services:
       AUCTIONS_RABBIT_URL: amqp://auctions:local-rabbit-auctions@rabbitmq/auction
       AUCTIONS_MAIL_WORKER_TOKEN: ${AUCTION_MAIL_WORKER_TOKEN:-local-auction-mail-worker-token-development-only}
       AUCTIONS_DEALS_AUTH_TOKEN: ${AUCTION_DEALS_AUTH_TOKEN:-local-auction-deals-auth-token-development-only}
+      AUCTIONS_DEALS_ORIGIN: http://deals:3002
+      AUCTIONS_ORDER_LOOKUP_TOKEN: ${DEALS_ORDER_LOOKUP_TOKEN:-local-deals-order-lookup-token-development-only}
       AUCTIONS_LOCAL_IDP_SECRET: ${AUCTIONS_LOCAL_IDP_SECRET:-local-auction-editor-idp-secret-development-only}
       AUCTIONS_S3_ENDPOINT: http://storage:8333
       AUCTIONS_S3_PRIVATE_BUCKET: auction-private

@@ -1,3 +1,4 @@
+import { listingLimits } from '@auction/api-client/limits'
 import type { components } from '@auction/api-client'
 import {
   uuid,
@@ -15,7 +16,12 @@ export type ListingReviewInput = components['schemas']['ListingReviewInput']
 export type ReviewDecision = components['schemas']['ReviewDecision']
 export type Submission = components['schemas']['Submission']
 
-const reason = { type: 'string', minLength: 1, maxLength: 1000 } as const
+const reason = {
+  type: 'string',
+  minLength: 1,
+  maxLength: listingLimits.maxReviewReasonLength,
+} as const
+
 const positivePrice = {
   type: 'integer',
   minimum: 1,
@@ -71,20 +77,45 @@ export const listingCreateInput = {
     'destinations',
   ],
   properties: {
-    title: { type: 'string', minLength: 1, maxLength: 140 },
-    description: { type: 'string', minLength: 1, maxLength: 4000 },
-    condition: { type: 'string', minLength: 1, maxLength: 1500 },
-    provenance: reason,
-    contents: { type: 'string', minLength: 1, maxLength: 1500 },
-    photoIds: { type: 'array', minItems: 1, maxItems: 12, items: uuid },
+    title: {
+      type: 'string',
+      minLength: 1,
+      maxLength: listingLimits.maxTitleLength,
+    },
+    description: {
+      type: 'string',
+      minLength: 1,
+      maxLength: listingLimits.maxDescriptionLength,
+    },
+    condition: {
+      type: 'string',
+      minLength: 1,
+      maxLength: listingLimits.maxConditionLength,
+    },
+    provenance: {
+      type: 'string',
+      minLength: 1,
+      maxLength: listingLimits.maxProvenanceLength,
+    },
+    contents: {
+      type: 'string',
+      minLength: 1,
+      maxLength: listingLimits.maxContentsLength,
+    },
+    photoIds: {
+      type: 'array',
+      minItems: listingLimits.minPhotos,
+      maxItems: listingLimits.maxPhotos,
+      items: uuid,
+    },
     categoryId: uuid,
     startPriceMinor: positivePrice,
     bidStepMinor: positivePrice,
     shippingCityId: uuid,
     destinations: {
       type: 'array',
-      minItems: 1,
-      maxItems: 100,
+      minItems: listingLimits.minRoutes,
+      maxItems: listingLimits.maxRoutes,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -92,7 +123,11 @@ export const listingCreateInput = {
         properties: {
           destinationCityId: uuid,
           priceMinor: { ...positivePrice, minimum: 0 },
-          estimatedDays: { type: 'integer', minimum: 1, maximum: 120 },
+          estimatedDays: {
+            type: 'integer',
+            minimum: listingLimits.minEstimatedDays,
+            maximum: listingLimits.maxEstimatedDays,
+          },
         },
       },
     },

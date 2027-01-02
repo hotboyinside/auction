@@ -1,0 +1,32 @@
+@use '../../../styles/functions' as *;
+.sale {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.heading {
+  h2 {
+    font-size: var(--font-heading);
+    line-height: var(--leading-heading);
+    margin: var(--space-1) 0 var(--space-2);
+    letter-spacing: var(--tracking-display);
+  }
+  p {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+.item {
+  display: grid;
+  grid-template-columns: min(30%, #{to-rem(104px)}) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  .image {
+    border-radius: var(--radius-control);
+  }
+  strong {
+    font-size: var(--font-caption);
+    color: var(--color-text-secondary);
+  }
+}

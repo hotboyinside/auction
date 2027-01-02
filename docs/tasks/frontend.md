@@ -32,7 +32,7 @@
 
 ## Порядок работы в Storybook
 
-**Текущее состояние.** В Next.js есть [FoundationSnapshot](../../apps/web/src/components/FoundationSnapshot.tsx), чтение API и SSE. В Storybook подключена [первая история](../../apps/web/src/components/foundations/Surfaces/Surfaces.stories.tsx) с двумя поверхностями. [Инструкция запуска](../runbooks/local.md#storybook). Общие компоненты [WEB-001](#web-001) лежат в [ui/](../../apps/web/src/components/ui/). [Галерея прототипа](../prototype/components.html) остаётся образцом на HTML/CSS.
+**Текущее состояние.** В Next.js есть [FoundationSnapshot](../../apps/web/src/components/FoundationSnapshot.tsx), чтение API и SSE. В Storybook доступны [обе поверхности](../../apps/web/src/components/foundations/Surfaces/Surfaces.stories.tsx), каталог, участие, торги, заказ и [компоненты продавца](#ui-006). [Инструкция запуска](../runbooks/local.md#storybook). Общие компоненты [WEB-001](#web-001) лежат в [ui/](../../apps/web/src/components/ui/). [Галерея прототипа](../prototype/components.html) остаётся образцом на HTML/CSS.
 
 1. UI-001 подключает Storybook к `apps/web`. WEB-001 готовит общий набор. Сначала смотрим рядом кнопку, поле, сообщение и диалог на обеих поверхностях. Проверяем контраст, размеры и поведение фокуса до тиражирования этих элементов.
 2. Визуальный ориентир для каталога и торгов — [Scenarios/LotToLive](http://127.0.0.1:6006/?path=/story/scenarios-lottolive--default) в обеих темах. Это визуальный пример для UI-002 и UI-004 с фиксированным временем и демонстрационной ставкой. Группы UI-002–UI-007 можно делать параллельно на детерминированных данных. Проверяем каждую группу отдельно, затем сочетания компонентов, например цену, таймер и подтверждение ставки. [Дизайн-система](../../.interface-design/system.md) задаёт внешний вид, [PRD](../auction_app_prd_v1.md) и [контракт](../api-contract.md) задают состояния.
@@ -271,6 +271,8 @@
 Раздели город по умолчанию и город вещи. Покажи ошибку фото, возврат с причиной, одобрение, повторную проверку доставки, конфликт версии, зафиксированные условия после публикации, изменение трека и сверку выплаты.
 
 **Приёмка.** Смена только города профиля сохраняет допуск. Перестановка маршрутов не запускает проверку. Для одобренной вещи до публикации доступна только правка доставки с предупреждением. Проверь исправление фото и ввод трека клавиатурой. [Проверки группы](#проверки-групп).
+
+**Реализация.** В [группе Seller](../../apps/web/src/components/seller/) доступны SellerProfile, ListingForm, ListingPhotos, ListingStatus, SellerSale, ShipmentForm и PayoutBreakdown. [Тесты форм](../../tests/unit/seller-forms.test.ts) сверяют профиль и вещь с Fastify, а трек-номер с ограничениями OpenAPI. Данные в Storybook демонстрационные. Подключение профиля и вещей к API входит в WEB-009, продаж и отправки — в WEB-012.
 
 <a id="ui-007"></a>
 

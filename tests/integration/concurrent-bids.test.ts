@@ -144,6 +144,12 @@ test(
     const other = await bidder(first.lotPath)
     openLot(first.lotId)
     openLot(second.lotId)
+    const participation = () =>
+      read<Schemas['Participation']>(
+        first.lotPath + '/participation',
+        buyer.session,
+      )
+
     setBidRestriction(buyer.quote.id, 'block')
     const url = bidPath(first.lotPath)
     const intent = {
@@ -156,6 +162,11 @@ test(
     assert.equal(blocked.decision.outcome, 'rejected')
     assert.equal(blocked.decision.reason, 'BIDDER_BLOCKED')
     assert.equal(blocked.current.currentPriceMinor, null)
+    const restricted = await participation()
+    assert.equal(restricted.myStatus, 'not_participating')
+    assert.equal(restricted.latestBidRequestId, blocked.decision.id)
+    assert.equal(restricted.lockedDelivery, null)
+    assert.deepEqual(restricted.actions, [])
 
     const onSecond = await bidResponse(
       await submitBid(bidPath(second.lotPath), buyer.session, {
@@ -177,6 +188,7 @@ test(
     const next = competing.current.nextBidMinor
     assert.ok(next !== null)
     setBidRestriction(buyer.quote.id, 'unblock')
+    assert.ok((await participation()).actions.includes('bid'))
     const replay = await bidResponse(await send(), 200)
     assert.deepEqual(replay.decision, blocked.decision)
     assert.deepEqual(replay.current, competing.current)
